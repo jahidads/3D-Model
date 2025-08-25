@@ -1,0 +1,3331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solar System Explorer - 3D Space Game</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" type="image/x-icon" href="planet-7482314_640.webp">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #0f0f23 100%);
+            overflow: hidden;
+            color: white;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #canvas {
+            display: block;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        #canvas:active {
+            cursor: grabbing;
+        }
+
+        .ui-panel {
+            position: absolute;
+            background: rgba(0, 20, 40, 0.95);
+            border: 1px solid rgba(100, 200, 255, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            z-index: 100;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        #controlPanel {
+            top: 10px;
+            left: 10px;
+            width: 280px;
+        }
+
+        #infoPanel {
+            top: 10px;
+            right: 10px;
+            width: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        #speedControl {
+            bottom: 10px;
+            left: 10px;
+            width: 250px;
+        }
+
+        #socialPanel {
+            bottom: 10px;
+            right: 10px;
+            width: 280px;
+        }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+            .ui-panel {
+                padding: 8px;
+                border-radius: 8px;
+                font-size: 14px;
+            }
+
+            #controlPanel {
+                top: 5px;
+                left: 5px;
+                width: calc(100vw - 10px);
+                max-width: 350px;
+                transform: translateY(-100%);
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            #controlPanel.mobile-visible {
+                transform: translateY(0);
+                opacity: 1;
+                pointer-events: all;
+            }
+
+            #infoPanel {
+                top: auto;
+                bottom: 140px;
+                right: 5px;
+                left: 5px;
+                width: auto;
+                max-height: 200px;
+                transform: translateY(100%);
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            #infoPanel.mobile-visible {
+                transform: translateY(0);
+                opacity: 1;
+                pointer-events: all;
+            }
+
+            #speedControl {
+                bottom: 75px;
+                left: 5px;
+                right: 5px;
+                width: auto;
+                display: flex;
+                align-items: center;
+                padding: 8px 12px;
+            }
+
+            #speedControl .control-group {
+                margin: 0;
+                flex: 1;
+            }
+
+            #speedControl h3 {
+                display: none;
+            }
+
+            .slider-container {
+                margin: 0;
+            }
+
+            #socialPanel {
+                bottom: 5px;
+                right: 5px;
+                left: 5px;
+                width: auto;
+                transform: translateY(100%);
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            #socialPanel.mobile-visible {
+                transform: translateY(0);
+                opacity: 1;
+                pointer-events: all;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .ui-panel {
+                padding: 6px;
+                font-size: 12px;
+            }
+
+            #controlPanel {
+                max-width: none;
+            }
+
+            #infoPanel {
+                max-height: 150px;
+                bottom: 130px;
+            }
+
+            button {
+                padding: 6px 8px;
+                font-size: 10px;
+                margin: 1px;
+            }
+
+            .challenge-btn {
+                padding: 4px 6px;
+                font-size: 9px;
+            }
+
+            .social-btn {
+                padding: 6px 8px;
+                font-size: 10px;
+            }
+        }
+
+        /* Landscape mobile */
+        @media (max-height: 500px) and (orientation: landscape) {
+            #controlPanel {
+                width: 200px;
+                transform: translateX(-100%);
+            }
+
+            #controlPanel.mobile-visible {
+                transform: translateX(0);
+            }
+
+            #infoPanel {
+                width: 200px;
+                right: 5px;
+                left: auto;
+                bottom: 60px;
+                top: auto;
+                max-height: 150px;
+                transform: translateX(100%);
+            }
+
+            #infoPanel.mobile-visible {
+                transform: translateX(0);
+            }
+
+            #speedControl {
+                left: 50%;
+                transform: translateX(-50%);
+                width: 200px;
+                right: auto;
+                bottom: 35px;
+            }
+
+            #socialPanel {
+                left: 50%;
+                transform: translateX(-50%);
+                width: 200px;
+                right: auto;
+                bottom: 5px;
+            }
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group h3 {
+            color: #64b5f6;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #1976d2, #42a5f5);
+            border: none;
+            color: white;
+            padding: 8px 12px;
+            margin: 2px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #1565c0, #1976d2);
+            transform: translateY(-1px);
+        }
+
+        button.active {
+            background: linear-gradient(135deg, #ff6b35, #f7931e);
+        }
+
+        .social-btn {
+            background: linear-gradient(135deg, #e91e63, #f06292);
+            padding: 8px 12px;
+            margin: 3px;
+            border-radius: 8px;
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 80px;
+            justify-content: center;
+        }
+
+        .social-btn:hover {
+            background: linear-gradient(135deg, #c2185b, #e91e63);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(233, 30, 99, 0.4);
+        }
+
+        .social-btn.twitter {
+            background: linear-gradient(135deg, #1da1f2, #4fc3f7);
+        }
+
+        .social-btn.twitter:hover {
+            background: linear-gradient(135deg, #1976d2, #1da1f2);
+        }
+
+        .social-btn.facebook {
+            background: linear-gradient(135deg, #1877f2, #42a5f5);
+        }
+
+        .social-btn.facebook:hover {
+            background: linear-gradient(135deg, #1565c0, #1877f2);
+        }
+
+        .social-btn.instagram {
+            background: linear-gradient(135deg, #e4405f, #fd1d1d, #fcb045);
+        }
+
+        .social-btn.instagram:hover {
+            background: linear-gradient(135deg, #c13584, #e4405f, #fd1d1d);
+        }
+
+        .social-btn.linkedin {
+            background: linear-gradient(135deg, #0077b5, #00a0dc);
+        }
+
+        .social-btn.linkedin:hover {
+            background: linear-gradient(135deg, #005885, #0077b5);
+        }
+
+        .social-btn.screenshot {
+            background: linear-gradient(135deg, #4caf50, #66bb6a);
+        }
+
+        .social-btn.screenshot:hover {
+            background: linear-gradient(135deg, #388e3c, #4caf50);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: rgba(100, 181, 246, 0.3);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #64b5f6;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .celestial-info {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+            border-radius: 12px;
+            border: 1px solid rgba(100, 200, 255, 0.2);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .celestial-info:hover {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+            border-color: rgba(100, 200, 255, 0.4);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .celestial-info h4 {
+            color: #ffab40;
+            margin-bottom: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .planet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(100, 200, 255, 0.2);
+        }
+
+        .planet-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .planet-emoji {
+            font-size: 24px;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+        }
+
+        .planet-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #64b5f6;
+        }
+
+        .planet-type {
+            font-size: 10px;
+            padding: 4px 8px;
+            background: rgba(100, 181, 246, 0.2);
+            border-radius: 12px;
+            color: #90caf9;
+            border: 1px solid rgba(100, 181, 246, 0.3);
+        }
+
+        .physics-info {
+            font-size: 12px;
+            line-height: 1.5;
+            color: #e1f5fe;
+        }
+
+        .planet-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .stat-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px;
+            border-radius: 8px;
+            border-left: 3px solid #64b5f6;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: #90caf9;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
+
+        .stat-value {
+            font-size: 12px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .planet-description {
+            margin-top: 12px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            border-left: 3px solid #ffab40;
+            font-style: italic;
+        }
+
+        .composition-bar {
+            height: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .composition-segment {
+            height: 100%;
+            float: left;
+            transition: all 0.3s ease;
+        }
+
+        .temperature-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0;
+        }
+
+        .temp-bar {
+            flex: 1;
+            height: 4px;
+            background: linear-gradient(90deg, #2196f3, #4caf50, #ffeb3b, #ff9800, #f44336);
+            border-radius: 2px;
+            position: relative;
+        }
+
+        .temp-marker {
+            position: absolute;
+            top: -2px;
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            border: 2px solid #333;
+        }
+
+        .orbital-visualization {
+            margin: 10px 0;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .orbit-ring {
+            width: 60px;
+            height: 60px;
+            border: 2px solid rgba(100, 181, 246, 0.5);
+            border-radius: 50%;
+            margin: 0 auto 5px;
+            position: relative;
+            animation: rotate 10s linear infinite;
+        }
+
+        .orbit-planet {
+            width: 6px;
+            height: 6px;
+            background: #ffab40;
+            border-radius: 50%;
+            position: absolute;
+            top: -3px;
+            left: 27px;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .fun-fact {
+            background: linear-gradient(135deg, rgba(255, 171, 64, 0.1), rgba(255, 171, 64, 0.05));
+            border: 1px solid rgba(255, 171, 64, 0.3);
+            border-radius: 8px;
+            padding: 8px;
+            margin-top: 10px;
+            font-size: 11px;
+            color: #ffe0b2;
+        }
+
+        .fun-fact::before {
+            content: "💡 ";
+            margin-right: 5px;
+        }
+
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            max-width: 200px;
+        }
+
+        /* Mobile Control Buttons */
+        .mobile-controls {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            z-index: 200;
+            display: none;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .mobile-toggle-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0, 20, 40, 0.9);
+            border: 1px solid rgba(100, 200, 255, 0.5);
+            color: white;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .mobile-toggle-btn:hover {
+            background: rgba(0, 30, 60, 0.9);
+            transform: scale(1.1);
+        }
+
+        .mobile-toggle-btn.active {
+            background: rgba(255, 107, 53, 0.9);
+            border-color: #ff6b35;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+
+            #instructions {
+                display: none;
+            }
+        }
+
+        /* Touch gesture indicators */
+        .gesture-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .gesture-hint.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .gesture-hint {
+                font-size: 12px;
+            }
+        }
+
+        .distance-display {
+            background: rgba(255, 193, 7, 0.2);
+            border: 1px solid #ffc107;
+            padding: 5px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            margin-top: 5px;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 11px;
+        }
+
+        .data-row span:first-child {
+            color: #90caf9;
+        }
+
+        .challenge-btn {
+            background: linear-gradient(135deg, #4caf50, #66bb6a);
+            font-size: 10px;
+            padding: 6px 10px;
+            margin: 2px;
+            width: calc(50% - 4px);
+        }
+
+        .challenge-btn:hover {
+            background: linear-gradient(135deg, #388e3c, #4caf50);
+        }
+
+        .challenge-btn.active {
+            background: linear-gradient(135deg, #ff9800, #ffb74d);
+        }
+
+        .simulator-controls {
+            margin: 8px 0;
+        }
+
+        .simulator-controls label {
+            display: block;
+            font-size: 11px;
+            color: #90caf9;
+            margin-bottom: 5px;
+        }
+
+        .simulator-controls input[type="range"] {
+            width: 100%;
+            margin: 5px 0;
+        }
+
+        #gravityValue {
+            font-size: 10px;
+            color: #ffab40;
+        }
+
+        /* Share Modal */
+        .share-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .share-modal.show {
+            display: flex;
+        }
+
+        .share-content {
+            background: linear-gradient(135deg, rgba(0, 20, 40, 0.95), rgba(0, 30, 60, 0.95));
+            border: 1px solid rgba(100, 200, 255, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .share-content h3 {
+            color: #64b5f6;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .share-preview {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 1px solid rgba(100, 200, 255, 0.2);
+        }
+
+        .share-text {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #e1f5fe;
+            margin-bottom: 15px;
+        }
+
+        .share-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .close-modal {
+            background: linear-gradient(135deg, #666, #888);
+            margin-top: 15px;
+        }
+
+        .close-modal:hover {
+            background: linear-gradient(135deg, #555, #777);
+        }
+
+        .screenshot-preview {
+            max-width: 100%;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 2px solid rgba(100, 200, 255, 0.3);
+        }
+
+        .social-stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 10px 0;
+            font-size: 11px;
+            color: #90caf9;
+        }
+
+        .social-stat {
+            text-align: center;
+        }
+
+        .social-stat-number {
+            font-size: 14px;
+            font-weight: bold;
+            color: #64b5f6;
+        }
+
+        /* Planet Guide Page Styles */
+        .planet-guide {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a1e 0%, #1a1a2e 50%, #16213e 100%);
+            z-index: 1000;
+            display: none;
+            overflow-y: auto;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .planet-guide.show {
+            display: block;
+        }
+
+        .guide-header {
+            background: linear-gradient(135deg, rgba(100, 181, 246, 0.2), rgba(63, 81, 181, 0.2));
+            padding: 20px;
+            text-align: center;
+            border-bottom: 2px solid rgba(100, 181, 246, 0.3);
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(10px);
+            z-index: 10;
+        }
+
+        .guide-header h1 {
+            font-size: 28px;
+            margin: 0 0 10px 0;
+            color: #64b5f6;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .guide-header p {
+            font-size: 16px;
+            color: #e1f5fe;
+            margin: 0;
+        }
+
+        .close-guide {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: rgba(244, 67, 54, 0.8);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .close-guide:hover {
+            background: rgba(244, 67, 54, 1);
+            transform: scale(1.1);
+        }
+
+        .guide-content {
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .planet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .planet-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+            border: 1px solid rgba(100, 200, 255, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .planet-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(100, 200, 255, 0.6);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        .planet-card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(100, 200, 255, 0.2);
+        }
+
+        .planet-visual {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin-right: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .planet-title-section h2 {
+            font-size: 24px;
+            margin: 0 0 5px 0;
+            color: #64b5f6;
+        }
+
+        .planet-subtitle {
+            font-size: 14px;
+            color: #90caf9;
+            margin: 0;
+        }
+
+        .planet-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(45deg, #1e3c72, #2a5298);
+            border-radius: 10px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 60px;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid rgba(100, 200, 255, 0.2);
+        }
+
+        .planet-facts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .fact-item {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            border-left: 3px solid #64b5f6;
+        }
+
+        .fact-label {
+            font-size: 11px;
+            color: #90caf9;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 3px;
+        }
+
+        .fact-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .planet-description {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #ffab40;
+            margin: 15px 0;
+            line-height: 1.6;
+        }
+
+        .planet-highlights {
+            margin: 15px 0;
+        }
+
+        .highlight-tag {
+            display: inline-block;
+            background: rgba(255, 171, 64, 0.2);
+            border: 1px solid rgba(255, 171, 64, 0.4);
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 10px;
+            margin: 2px;
+            color: #ffe0b2;
+        }
+
+        .explore-button {
+            background: linear-gradient(135deg, #1976d2, #42a5f5);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .explore-button:hover {
+            background: linear-gradient(135deg, #1565c0, #1976d2);
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .planet-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .planet-card {
+                padding: 15px;
+            }
+            
+            .guide-header {
+                padding: 15px;
+            }
+            
+            .guide-header h1 {
+                font-size: 22px;
+            }
+            
+            .planet-visual {
+                width: 60px;
+                height: 60px;
+                font-size: 30px;
+            }
+            
+            .planet-image {
+                height: 150px;
+                font-size: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="canvas"></canvas>
+        
+        <div id="controlPanel" class="ui-panel">
+            <div class="control-group">
+            <h3>🚀 All Planets</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                <button onclick="focusOnBody('sun')">☀️ Sun</button>
+                <button onclick="focusOnBody('mercury')">⚪ Mercury</button>
+                <button onclick="focusOnBody('venus')">🟤 Venus</button>
+                <button onclick="focusOnBody('earth')">🌍 Earth</button>
+                <button onclick="focusOnBody('mars')">🟠 Mars</button>
+                <button onclick="focusOnBody('jupiter')">🌕 Jupiter</button>
+                <button onclick="focusOnBody('saturn')">🔘 Saturn</button>
+                <button onclick="focusOnBody('uranus')">🔵 Uranus</button>
+                <button onclick="focusOnBody('neptune')">🟣 Neptune</button>
+            </div>
+            </div>
+            
+            <div class="control-group">
+            <h3>📖 Explore</h3>
+            <button onclick="showPlanetGuide()" style="background: linear-gradient(135deg, #9c27b0, #e1bee7); width: 100%;">🪐 Planet Guide</button>
+            </div>
+            
+            <div class="control-group">
+            <h3>🎮 View Controls</h3>
+            <button onclick="toggleOrbits()" id="orbitBtn">Show Orbits</button>
+            <button onclick="toggleLabels()" id="labelBtn">Show Labels</button>
+            <button onclick="resetView()">Reset View</button>
+            </div>
+            
+            <div class="control-group">
+            <h3>📏 Measurements</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                <button onclick="toggleDistanceTool()" id="distanceBtn" style="flex:1 1 45%;">Distance Tool</button>
+                <button onclick="toggleAngleTool()" id="angleBtn" style="flex:1 1 45%;">Angle Tool</button>
+                <button onclick="toggleOrbitalTool()" id="orbitalBtn" style="flex:1 1 45%;">Orbital Data</button>
+                <button onclick="showRealScale()" id="scaleBtn" style="flex:1 1 45%;">Real Scale</button>
+                <button onclick="clearMeasurements()" id="clearBtn" style="flex:1 1 100%;">Clear All</button>
+            </div>
+            </div>
+
+            <div class="contact-group">
+            <h3>💬 Contact Me</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                <a href="mailto:jahi4hasan.2000@gmail.com" target="_blank" rel="noopener noreferrer" style="flex:1 1 45%;">
+                <button style="width:100%;">📧 Email</button>
+                </a>
+                <a href="https://x.com/jahidhasan_tw" target="_blank" rel="noopener noreferrer" style="flex:1 1 45%;">
+                <button style="width:100%;">🐦 Twitter</button>
+                </a>
+                <a href="https://www.facebook.com/jahidads1" target="_blank" rel="noopener noreferrer" style="flex:1 1 45%;">
+                <button style="width:100%;">📘 Facebook</button>
+                </a>
+                <a href="https://www.instagram.com/jahidhasan2.0ff/" target="_blank" rel="noopener noreferrer" style="flex:1 1 45%;">
+                <button style="width:100%;">📷 Instagram</button>
+                </a>
+                <a href="https://bd.linkedin.com/in/jahidads" target="_blank" rel="noopener noreferrer" style="flex:1 1 100%;">
+                <button style="width:100%;">💼 LinkedIn</button>
+                </a>
+            </div>
+            </div>
+        </div>
+
+        <div id="infoPanel" class="ui-panel">
+            <h3 style="color: #64b5f6; margin-bottom: 10px;">📚 Celestial Information</h3>
+            <div id="celestialInfo">
+            <div class="celestial-info">
+                <h4>🌌 Live Solar System Data</h4>
+                <div class="physics-info">
+                <div class="data-row">
+                    <span>System Age:</span> <span id="systemAge">4.6 billion years</span>
+                </div>
+                <div class="data-row">
+                    <span>Current Season (Earth):</span> <span id="earthSeason">Spring</span>
+                </div>
+                <div class="data-row">
+                    <span>Next Mars Opposition:</span> <span id="marsOpposition">Calculating...</span>
+                </div>
+                <div class="data-row">
+                    <span>Simulation FPS:</span> <span id="fpsCounter">60</span>
+                </div>
+                <div class="data-row">
+                    <span>Active Objects:</span> <span id="objectCount">10</span>
+                </div>
+                </div>
+            </div>
+            
+            <div class="celestial-info">
+                <h4>🎯 Mission Challenges</h4>
+                <div class="physics-info" style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <button onclick="startChallenge('hohmann')" class="challenge-btn" style="flex:1 1 45%;">Hohmann Transfer</button>
+                <button onclick="startChallenge('gravity')" class="challenge-btn" style="flex:1 1 45%;">Gravity Assist</button>
+                <button onclick="startChallenge('eclipse')" class="challenge-btn" style="flex:1 1 100%;">Predict Eclipse</button>
+                </div>
+            </div>
+            
+            <div class="celestial-info">
+                <h4>📊 Physics Simulator</h4>
+                <div class="physics-info">
+                <div class="simulator-controls" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <label style="flex:1 1 100%;">Gravity Strength:</label>
+                    <input type="range" id="gravitySlider" min="0.1" max="3" value="1" step="0.1" style="flex:1 1 70%;">
+                    <span id="gravityValue" style="flex:1 1 25%;">1.0x</span>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+                    <button onclick="addAsteroid()" class="challenge-btn" style="flex:1 1 45%;">Add Asteroid</button>
+                    <button onclick="toggleTrails()" id="trailBtn" class="challenge-btn" style="flex:1 1 45%;">Show Trails</button>
+                </div>
+                </div>
+            </div>
+            </div>
+        </div>
+
+        <div id="speedControl" class="ui-panel">
+            <div class="control-group">
+            <h3>⏱️ Time Control</h3>
+            <div class="slider-container" style="gap:6px;">
+                <span style="font-size:12px;">Slow</span>
+                <input type="range" id="timeSpeed" min="0" max="5" value="1" step="0.1" style="flex:1;">
+                <span style="font-size:12px;">Fast</span>
+            </div>
+            <div style="text-align: center; margin-top: 5px; font-size: 12px;">
+                Speed: <span id="speedDisplay">1x</span>
+            </div>
+            </div>
+        </div>
+        
+
+        <div id="socialPanel" class="ui-panel">
+            <div class="control-group">
+            <h3>📱 Share & Connect</h3>
+            <div class="social-stats">
+                <div class="social-stat">
+                <div class="social-stat-number" id="screenshotCount">0</div>
+                <div>Screenshots</div>
+                </div>
+                <div class="social-stat">
+                <div class="social-stat-number" id="shareCount">0</div>
+                <div>Shares</div>
+                </div>
+                <div class="social-stat">
+                <div class="social-stat-number" id="discoveryCount">0</div>
+                <div>Discoveries</div>
+                </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <button onclick="takeScreenshot()" class="social-btn screenshot" style="flex:1 1 45%;">📸 Screenshot</button>
+                <button onclick="shareDiscovery()" class="social-btn" style="flex:1 1 45%;">🚀 Share Discovery</button>
+                <button onclick="openSocialModal('twitter')" class="social-btn twitter" style="flex:1 1 45%;">🐦 Twitter</button>
+                <button onclick="openSocialModal('facebook')" class="social-btn facebook" style="flex:1 1 45%;">📘 Facebook</button>
+                <button onclick="openSocialModal('instagram')" class="social-btn instagram" style="flex:1 1 45%;">📷 Instagram</button>
+                <button onclick="openSocialModal('linkedin')" class="social-btn linkedin" style="flex:1 1 45%;">💼 LinkedIn</button>
+            </div>
+            </div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div class="mobile-controls">
+            <div class="mobile-toggle-btn" onclick="toggleMobilePanel('control')" id="mobileControlBtn">
+                ⚙️
+            </div>
+            <div class="mobile-toggle-btn" onclick="toggleMobilePanel('info')" id="mobileInfoBtn">
+                ℹ️
+            </div>
+            <div class="mobile-toggle-btn" onclick="toggleMobilePanel('social')" id="mobileSocialBtn">
+                🖇️
+            </div>
+            <div class="mobile-toggle-btn" onclick="togglePause()" id="mobilePauseBtn">
+                ⏸️
+            </div>
+            <div class="mobile-toggle-btn" onclick="window.open('https://www.facebook.com/jahidads1', '_blank')" title="Facebook">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/5/51/Facebook_f_logo_%282019%29.svg" alt="Facebook" style="width:22px;height:22px;display:block;margin:auto;" />
+            </div>
+        </div>
+
+        <!-- Touch Gesture Hint -->
+        <div class="gesture-hint" id="gestureHint">
+            👆 Pinch to zoom • Drag to rotate • Tap planets for info
+        </div>
+    </div>
+
+    <!-- Planet Guide Page -->
+    <div id="planetGuide" class="planet-guide">
+        <div class="guide-header">
+            <button class="close-guide" onclick="closePlanetGuide()">✕</button>
+            <h1>🌌 Solar System Planet Guide</h1>
+            <p>Explore detailed information about each celestial body in our solar system</p>
+        </div>
+        
+        <div class="guide-content">
+            <div class="planet-grid" id="planetGrid">
+                <!-- Planet cards will be generated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div id="shareModal" class="share-modal">
+        <div class="share-content">
+            <h3>🚀 Share Your Space Discovery!</h3>
+            <div class="share-preview">
+                <div class="share-text" id="shareText">
+                    🌌 Just discovered amazing details about Jupiter in the Solar System Explorer! 
+                    Did you know Jupiter has 95 moons and could fit 1,300 Earths inside? 
+                    #SpaceExploration #Astronomy #SolarSystem
+                </div>
+                <canvas id="shareCanvas" class="screenshot-preview" style="display: none;"></canvas>
+            </div>
+            <div class="share-buttons" id="shareButtons">
+                <!-- Buttons will be populated by JavaScript -->
+            </div>
+            <button onclick="closeShareModal()" class="social-btn close-modal">❌ Close</button>
+        </div>
+    </div>
+
+    <script>
+        class SolarSystemExplorer {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.setupCanvas();
+                
+                // Camera and interaction
+                this.camera = { x: 0, y: 0, zoom: 1, rotation: 0 };
+                this.mouse = { x: 0, y: 0, down: false, lastX: 0, lastY: 0 };
+                this.focusTarget = null;
+                
+                // Performance tracking
+                this.frameCount = 0;
+                this.lastFpsUpdate = Date.now();
+                this.fps = 60;
+                
+                // Mobile touch support
+                this.touches = {};
+                this.lastTouchDistance = 0;
+                this.isMobile = window.innerWidth <= 768;
+                this.mobilePanelsVisible = { control: false, info: false };
+                
+                // Game state
+                this.time = 0;
+                this.timeSpeed = 1;
+                this.paused = false;
+                this.showOrbits = true;
+                this.showLabels = true;
+                this.distanceMode = false;
+                this.angleMode = false;
+                this.orbitalMode = false;
+                this.realScale = false;
+                this.selectedBodies = [];
+                this.showTrails = false;
+                this.trails = {};
+                this.gravityStrength = 1;
+                this.asteroids = [];
+                this.currentChallenge = null;
+                this.challengeData = {};
+                
+                // Social features
+                this.socialStats = {
+                    screenshots: 0,
+                    shares: 0,
+                    discoveries: 0
+                };
+                this.currentDiscovery = null;
+                this.lastScreenshot = null;
+                
+                // Load social stats from localStorage
+                this.loadSocialStats();
+                
+                // Measurement data
+                this.measurements = {
+                    distances: [],
+                    angles: [],
+                    orbitalData: []
+                };
+                this.measurementPoints = [];
+                
+                // Celestial bodies with comprehensive data
+                this.bodies = {
+                    sun: {
+                        name: 'Sun',
+                        emoji: '☀️',
+                        type: 'G-Type Star',
+                        radius: 30,
+                        realRadius: 696340,
+                        color: '#FDB813',
+                        x: 0, y: 0,
+                        mass: 1.989e30,
+                        temperature: { surface: 5778, core: 15000000 },
+                        composition: { hydrogen: 73, helium: 25, other: 2 },
+                        age: 4.6,
+                        info: 'The Sun contains 99.86% of the Solar System\'s mass and generates energy through nuclear fusion.',
+                        funFact: 'The Sun converts 600 million tons of hydrogen into helium every second!'
+                    },
+                    mercury: {
+                        name: 'Mercury',
+                        emoji: '⚪',
+                        type: 'Terrestrial',
+                        radius: 4,
+                        realRadius: 2439,
+                        color: '#8C7853',
+                        orbitRadius: 80,
+                        realOrbitRadius: 57909050,
+                        orbitSpeed: 0.048,
+                        angle: 0,
+                        mass: 3.301e23,
+                        temperature: { day: 427, night: -173 },
+                        composition: { iron: 70, silicate: 30 },
+                        moons: 0,
+                        dayLength: 58.6,
+                        yearLength: 88,
+                        gravity: 3.7,
+                        atmosphere: 'Virtually none',
+                        info: 'Mercury is the smallest planet and closest to the Sun, with extreme temperature variations.',
+                        funFact: 'A day on Mercury (sunrise to sunrise) lasts 176 Earth days - twice as long as its year!'
+                    },
+                    venus: {
+                        name: 'Venus',
+                        emoji: '🟤',
+                        type: 'Terrestrial',
+                        radius: 7,
+                        realRadius: 6052,
+                        color: '#FFC649',
+                        orbitRadius: 130,
+                        realOrbitRadius: 108208000,
+                        orbitSpeed: 0.035,
+                        angle: Math.PI * 0.3,
+                        mass: 4.867e24,
+                        temperature: { surface: 462 },
+                        composition: { silicate: 96, sulfur: 4 },
+                        moons: 0,
+                        dayLength: -243,
+                        yearLength: 225,
+                        gravity: 8.87,
+                        atmosphere: '96% CO₂, 3.5% N₂',
+                        pressure: 92,
+                        info: 'Venus is the hottest planet due to its thick atmosphere and extreme greenhouse effect.',
+                        funFact: 'Venus rotates backwards and has surface pressure 92 times greater than Earth!'
+                    },
+                    earth: {
+                        name: 'Earth',
+                        emoji: '🌍',
+                        type: 'Terrestrial',
+                        radius: 8,
+                        realRadius: 6371,
+                        color: '#6B93D6',
+                        orbitRadius: 200,
+                        realOrbitRadius: 149597870.7,
+                        orbitSpeed: 0.02,
+                        angle: Math.PI * 0.6,
+                        mass: 5.972e24,
+                        temperature: { average: 15 },
+                        composition: { iron: 32, oxygen: 30, silicon: 15, magnesium: 14, other: 9 },
+                        moons: 1,
+                        dayLength: 1,
+                        yearLength: 365.25,
+                        gravity: 9.8,
+                        atmosphere: '78% N₂, 21% O₂, 1% other',
+                        waterCoverage: 71,
+                        info: 'Earth is the only known planet with life, featuring liquid water and a protective atmosphere.',
+                        funFact: 'Earth is the densest planet in our solar system and the only one not named after a god!'
+                    },
+                    moon: {
+                        name: 'Moon',
+                        emoji: '🌙',
+                        type: 'Natural Satellite',
+                        radius: 3,
+                        realRadius: 1737,
+                        color: '#C0C0C0',
+                        orbitRadius: 25,
+                        realOrbitRadius: 384400,
+                        orbitSpeed: 0.15,
+                        angle: 0,
+                        parent: 'earth',
+                        mass: 7.342e22,
+                        temperature: { day: 127, night: -173 },
+                        composition: { oxygen: 43, silicon: 20, magnesium: 19, iron: 10, other: 8 },
+                        dayLength: 27.3,
+                        gravity: 1.6,
+                        atmosphere: 'Virtually none',
+                        info: 'The Moon orbits Earth every 27.3 days and is responsible for Earth\'s tides.',
+                        funFact: 'The Moon is gradually moving away from Earth at about 3.8 cm per year!'
+                    },
+                    mars: {
+                        name: 'Mars',
+                        emoji: '🟠',
+                        type: 'Terrestrial',
+                        radius: 6,
+                        realRadius: 3390,
+                        color: '#CD5C5C',
+                        orbitRadius: 300,
+                        realOrbitRadius: 227939200,
+                        orbitSpeed: 0.011,
+                        angle: Math.PI,
+                        mass: 6.39e23,
+                        temperature: { average: -65, summer: 20, winter: -125 },
+                        composition: { iron: 16, sulfur: 14, aluminum: 3, calcium: 4, other: 63 },
+                        moons: 2,
+                        dayLength: 1.03,
+                        yearLength: 687,
+                        gravity: 3.71,
+                        atmosphere: '95% CO₂, 3% N₂, 2% Ar',
+                        polarIceCaps: true,
+                        info: 'Mars has the largest volcano and canyon in the solar system, and evidence of ancient water.',
+                        funFact: 'Mars has seasons like Earth, but they last twice as long because Mars takes longer to orbit the Sun!'
+                    },
+                    jupiter: {
+                        name: 'Jupiter',
+                        emoji: '🌕',
+                        type: 'Gas Giant',
+                        radius: 20,
+                        realRadius: 69911,
+                        color: '#D8CA9D',
+                        orbitRadius: 450,
+                        realOrbitRadius: 778299000,
+                        orbitSpeed: 0.0084,
+                        angle: Math.PI * 1.3,
+                        mass: 1.898e27,
+                        temperature: { cloud_tops: -145 },
+                        composition: { hydrogen: 89, helium: 10, other: 1 },
+                        moons: 95,
+                        dayLength: 0.41,
+                        yearLength: 4333,
+                        gravity: 24.79,
+                        atmosphere: 'H₂, He, CH₄, NH₃',
+                        greatRedSpot: true,
+                        rings: 4,
+                        info: 'Jupiter is the largest planet and acts as a cosmic vacuum cleaner, protecting inner planets.',
+                        funFact: 'Jupiter has more than twice the mass of all other planets combined and could fit 1,300 Earths inside!'
+                    },
+                    saturn: {
+                        name: 'Saturn',
+                        emoji: '🔘',
+                        type: 'Gas Giant',
+                        radius: 18,
+                        realRadius: 58232,
+                        color: '#FAD5A5',
+                        orbitRadius: 600,
+                        realOrbitRadius: 1426666422,
+                        orbitSpeed: 0.0034,
+                        angle: Math.PI * 1.7,
+                        mass: 5.683e26,
+                        temperature: { cloud_tops: -178 },
+                        composition: { hydrogen: 96, helium: 3, other: 1 },
+                        moons: 146,
+                        dayLength: 0.45,
+                        yearLength: 10759,
+                        gravity: 10.44,
+                        atmosphere: 'H₂, He, CH₄, NH₃',
+                        hasRings: true,
+                        ringParticles: 'Ice and rock',
+                        density: 0.687,
+                        info: 'Saturn is famous for its spectacular ring system and is less dense than water.',
+                        funFact: 'Saturn would float in water if you could find an ocean big enough!'
+                    },
+                    uranus: {
+                        name: 'Uranus',
+                        emoji: '🔵',
+                        type: 'Ice Giant',
+                        radius: 12,
+                        realRadius: 25362,
+                        color: '#4FD0E7',
+                        orbitRadius: 750,
+                        realOrbitRadius: 2870658186,
+                        orbitSpeed: 0.0012,
+                        angle: Math.PI * 0.2,
+                        mass: 8.681e25,
+                        temperature: { cloud_tops: -224 },
+                        composition: { water: 50, methane: 15, ammonia: 15, hydrogen: 20 },
+                        moons: 27,
+                        dayLength: -0.72,
+                        yearLength: 30687,
+                        gravity: 8.69,
+                        atmosphere: 'H₂, He, CH₄',
+                        axialTilt: 98,
+                        rings: 13,
+                        magneticField: 'Tilted 59°',
+                        info: 'Uranus rotates on its side and has a unique tilted magnetic field.',
+                        funFact: 'Uranus spins on its side like a rolling ball, possibly due to an ancient collision!'
+                    },
+                    neptune: {
+                        name: 'Neptune',
+                        emoji: '🟣',
+                        type: 'Ice Giant',
+                        radius: 11,
+                        realRadius: 24622,
+                        color: '#4B70DD',
+                        orbitRadius: 900,
+                        realOrbitRadius: 4498396441,
+                        orbitSpeed: 0.0006,
+                        angle: Math.PI * 0.8,
+                        mass: 1.024e26,
+                        temperature: { cloud_tops: -218 },
+                        composition: { water: 50, methane: 15, ammonia: 15, hydrogen: 20 },
+                        moons: 16,
+                        dayLength: 0.67,
+                        yearLength: 60190,
+                        gravity: 11.15,
+                        atmosphere: 'H₂, He, CH₄',
+                        windSpeeds: 2100,
+                        rings: 5,
+                        greatDarkSpot: true,
+                        info: 'Neptune is the windiest planet with supersonic winds and was discovered through mathematics.',
+                        funFact: 'Neptune has the fastest winds in the solar system, reaching speeds of 2,100 km/h!'
+                    }
+                };
+                
+                this.setupEventListeners();
+                this.gameLoop();
+            }
+            
+            loadSocialStats() {
+                const saved = localStorage.getItem('solarSystemSocialStats');
+                if (saved) {
+                    this.socialStats = JSON.parse(saved);
+                    this.updateSocialDisplay();
+                }
+            }
+            
+            saveSocialStats() {
+                localStorage.setItem('solarSystemSocialStats', JSON.stringify(this.socialStats));
+                this.updateSocialDisplay();
+            }
+            
+            updateSocialDisplay() {
+                document.getElementById('screenshotCount').textContent = this.socialStats.screenshots;
+                document.getElementById('shareCount').textContent = this.socialStats.shares;
+                document.getElementById('discoveryCount').textContent = this.socialStats.discoveries;
+            }
+            
+            setupCanvas() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+            
+            setupEventListeners() {
+                // Mouse controls
+                this.canvas.addEventListener('mousedown', (e) => {
+                    this.mouse.down = true;
+                    this.mouse.lastX = e.clientX;
+                    this.mouse.lastY = e.clientY;
+                });
+                
+                this.canvas.addEventListener('mousemove', (e) => {
+                    if (this.mouse.down && !this.distanceMode) {
+                        const deltaX = e.clientX - this.mouse.lastX;
+                        const deltaY = e.clientY - this.mouse.lastY;
+                        const rotationSpeed = 0.005;
+                        this.camera.rotation += deltaX * rotationSpeed;
+                        this.camera.y += deltaY * 0.5;
+                        this.mouse.lastX = e.clientX;
+                        this.mouse.lastY = e.clientY;
+                    }
+                });
+                
+                this.canvas.addEventListener('mouseup', () => {
+                    this.mouse.down = false;
+                });
+                
+                this.canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+                    this.camera.zoom = Math.max(0.1, Math.min(5, this.camera.zoom * zoomFactor));
+                });
+                
+                this.canvas.addEventListener('click', (e) => {
+                    if (this.distanceMode || this.angleMode || this.orbitalMode) {
+                        this.handleMeasurementClick(e);
+                    } else {
+                        this.handleBodyClick(e);
+                    }
+                });
+                
+                // Touch events for mobile
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.handleTouchStart(e);
+                });
+                
+                this.canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    this.handleTouchMove(e);
+                });
+                
+                this.canvas.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    this.handleTouchEnd(e);
+                });
+                
+                // Keyboard controls
+                document.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        this.paused = !this.paused;
+                    }
+                });
+                
+                // Time speed control
+                document.getElementById('timeSpeed').addEventListener('input', (e) => {
+                    this.timeSpeed = parseFloat(e.target.value);
+                    document.getElementById('speedDisplay').textContent = this.timeSpeed.toFixed(1) + 'x';
+                });
+                
+                // Gravity control
+                document.getElementById('gravitySlider').addEventListener('input', (e) => {
+                    this.gravityStrength = parseFloat(e.target.value);
+                    document.getElementById('gravityValue').textContent = this.gravityStrength.toFixed(1) + 'x';
+                });
+                
+                // Window resize
+                window.addEventListener('resize', () => {
+                    this.setupCanvas();
+                    this.isMobile = window.innerWidth <= 768;
+                    this.showGestureHint();
+                });
+                
+                // Show gesture hint on mobile
+                if (this.isMobile) {
+                    this.showGestureHint();
+                }
+            }
+            
+            updatePositions() {
+                if (this.paused) return;
+                
+                this.time += this.timeSpeed * 0.016;
+                
+                // Update orbital positions with gravity effects
+                Object.keys(this.bodies).forEach(key => {
+                    const body = this.bodies[key];
+                    if (body.orbitRadius) {
+                        // Adjust orbital speed based on gravity strength
+                        const adjustedSpeed = body.orbitSpeed * Math.sqrt(this.gravityStrength);
+                        body.angle += adjustedSpeed * this.timeSpeed * 0.016;
+                        
+                        if (body.parent) {
+                            const parent = this.bodies[body.parent];
+                            body.x = parent.x + Math.cos(body.angle) * body.orbitRadius;
+                            body.y = parent.y + Math.sin(body.angle) * body.orbitRadius;
+                        } else {
+                            body.x = Math.cos(body.angle) * body.orbitRadius;
+                            body.y = Math.sin(body.angle) * body.orbitRadius;
+                        }
+                        
+                        // Update trails
+                        if (this.showTrails) {
+                            if (!this.trails[key]) this.trails[key] = [];
+                            this.trails[key].push({x: body.x, y: body.y, time: this.time});
+                            if (this.trails[key].length > 100) this.trails[key].shift();
+                        }
+                    }
+                });
+                
+                // Update asteroids
+                this.updateAsteroids();
+                
+                // Camera following
+                if (this.focusTarget) {
+                    const target = this.bodies[this.focusTarget];
+                    if (target) {
+                        this.camera.x = -target.x;
+                        this.camera.y = -target.y;
+                    }
+                }
+            }
+            
+            render() {
+                // Clear canvas with starfield
+                this.ctx.fillStyle = 'rgba(10, 10, 30, 1)';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Add stars
+                this.renderStars();
+                
+                this.ctx.save();
+                
+                // Apply camera transform
+                this.ctx.translate(this.canvas.width / 2, this.canvas.height / 2);
+                this.ctx.scale(this.camera.zoom, this.camera.zoom);
+                this.ctx.rotate(this.camera.rotation);
+                this.ctx.translate(this.camera.x, this.camera.y);
+                
+                // Render orbits
+                if (this.showOrbits) {
+                    this.renderOrbits();
+                }
+                
+                // Render trails
+                if (this.showTrails) {
+                    this.renderTrails();
+                }
+                
+                // Render celestial bodies
+                this.renderBodies();
+                
+                // Render labels
+                if (this.showLabels) {
+                    this.renderLabels();
+                }
+                
+                // Render asteroids
+                this.renderAsteroids();
+                
+                // Render measurements
+                this.renderMeasurements();
+                
+                // Render challenge overlays
+                if (this.currentChallenge) {
+                    this.renderChallenge();
+                }
+                
+                this.ctx.restore();
+            }
+            
+            renderStars() {
+                // Static stars for better performance
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                for (let i = 0; i < 150; i++) {
+                    const x = (i * 1234) % this.canvas.width;
+                    const y = (i * 5678) % this.canvas.height;
+                    const size = i % 4 === 0 ? 2 : 1;
+                    
+                    if (size === 2) {
+                        this.ctx.beginPath();
+                        this.ctx.arc(x, y, 1, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else {
+                        this.ctx.fillRect(x, y, 1, 1);
+                    }
+                }
+            }
+            
+            renderOrbits() {
+                this.ctx.strokeStyle = 'rgba(100, 181, 246, 0.3)';
+                this.ctx.lineWidth = 1;
+                
+                Object.values(this.bodies).forEach(body => {
+                    if (body.orbitRadius && !body.parent) {
+                        this.ctx.beginPath();
+                        this.ctx.arc(0, 0, body.orbitRadius, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                    } else if (body.parent) {
+                        const parent = this.bodies[body.parent];
+                        if (parent) {
+                            this.ctx.beginPath();
+                            this.ctx.arc(parent.x, parent.y, body.orbitRadius, 0, Math.PI * 2);
+                            this.ctx.stroke();
+                        }
+                    }
+                });
+            }
+            
+            renderBodies() {
+                Object.values(this.bodies).forEach(body => {
+                    // Enhanced gradient for each body
+                    const gradient = this.ctx.createRadialGradient(
+                        body.x - body.radius * 0.3, body.y - body.radius * 0.3, 0,
+                        body.x, body.y, body.radius
+                    );
+                    
+                    if (body.name === 'Sun') {
+                        gradient.addColorStop(0, '#FFE082');
+                        gradient.addColorStop(0.5, '#FDB813');
+                        gradient.addColorStop(1, '#FF8F00');
+                        
+                        // Sun glow effect
+                        const glowGradient = this.ctx.createRadialGradient(
+                            body.x, body.y, body.radius,
+                            body.x, body.y, body.radius * 2
+                        );
+                        glowGradient.addColorStop(0, 'rgba(255, 219, 130, 0.3)');
+                        glowGradient.addColorStop(1, 'transparent');
+                        
+                        this.ctx.fillStyle = glowGradient;
+                        this.ctx.beginPath();
+                        this.ctx.arc(body.x, body.y, body.radius * 2, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    } else if (body.name === 'Earth') {
+                        gradient.addColorStop(0, '#81C784');
+                        gradient.addColorStop(0.3, '#6B93D6');
+                        gradient.addColorStop(1, '#1565C0');
+                    } else if (body.name === 'Mars') {
+                        gradient.addColorStop(0, '#FFAB91');
+                        gradient.addColorStop(0.5, '#CD5C5C');
+                        gradient.addColorStop(1, '#8D4004');
+                    } else if (body.name === 'Jupiter') {
+                        gradient.addColorStop(0, '#F4E4BC');
+                        gradient.addColorStop(0.3, '#D8CA9D');
+                        gradient.addColorStop(0.7, '#C4A484');
+                        gradient.addColorStop(1, '#A0845C');
+                    } else if (body.name === 'Saturn') {
+                        gradient.addColorStop(0, '#FFF2CC');
+                        gradient.addColorStop(0.5, '#FAD5A5');
+                        gradient.addColorStop(1, '#E6C79C');
+                    } else if (body.name === 'Uranus') {
+                        gradient.addColorStop(0, '#A7E6F7');
+                        gradient.addColorStop(0.5, '#4FD0E7');
+                        gradient.addColorStop(1, '#2196F3');
+                    } else if (body.name === 'Neptune') {
+                        gradient.addColorStop(0, '#7B9EF7');
+                        gradient.addColorStop(0.5, '#4B70DD');
+                        gradient.addColorStop(1, '#1A237E');
+                    } else if (body.name === 'Mercury') {
+                        gradient.addColorStop(0, '#B8A082');
+                        gradient.addColorStop(0.5, '#8C7853');
+                        gradient.addColorStop(1, '#5D4E37');
+                    } else if (body.name === 'Venus') {
+                        gradient.addColorStop(0, '#FFE082');
+                        gradient.addColorStop(0.5, '#FFC649');
+                        gradient.addColorStop(1, '#FF8F00');
+                    } else {
+                        gradient.addColorStop(0, body.color);
+                        gradient.addColorStop(1, body.color);
+                    }
+                    
+                    // Draw Saturn's rings before the planet
+                    if (body.hasRings && body.name === 'Saturn') {
+                        this.ctx.strokeStyle = 'rgba(200, 180, 140, 0.8)';
+                        this.ctx.lineWidth = 3;
+                        this.ctx.beginPath();
+                        this.ctx.arc(body.x, body.y, body.radius * 1.8, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                        
+                        this.ctx.strokeStyle = 'rgba(180, 160, 120, 0.6)';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.beginPath();
+                        this.ctx.arc(body.x, body.y, body.radius * 2.2, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                        
+                        this.ctx.strokeStyle = 'rgba(160, 140, 100, 0.4)';
+                        this.ctx.lineWidth = 1;
+                        this.ctx.beginPath();
+                        this.ctx.arc(body.x, body.y, body.radius * 2.5, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                    }
+                    
+                    this.ctx.fillStyle = gradient;
+                    this.ctx.beginPath();
+                    this.ctx.arc(body.x, body.y, body.radius, 0, Math.PI * 2);
+                    this.ctx.fill();
+                    
+                    // Add Jupiter's Great Red Spot
+                    if (body.name === 'Jupiter') {
+                        this.ctx.fillStyle = 'rgba(139, 69, 19, 0.8)';
+                        this.ctx.beginPath();
+                        this.ctx.ellipse(body.x + body.radius * 0.3, body.y, body.radius * 0.3, body.radius * 0.2, 0, 0, Math.PI * 2);
+                        this.ctx.fill();
+                    }
+                    
+                    // Highlight for selection
+                    if (this.selectedBodies.includes(body.name.toLowerCase())) {
+                        this.ctx.strokeStyle = '#ffab40';
+                        this.ctx.lineWidth = 3;
+                        this.ctx.beginPath();
+                        this.ctx.arc(body.x, body.y, body.radius + 5, 0, Math.PI * 2);
+                        this.ctx.stroke();
+                    }
+                });
+            }
+            
+            renderLabels() {
+                this.ctx.fillStyle = 'white';
+                this.ctx.font = '12px Arial';
+                this.ctx.textAlign = 'center';
+                
+                Object.values(this.bodies).forEach(body => {
+                    this.ctx.fillText(body.name, body.x, body.y - body.radius - 10);
+                });
+            }
+            
+            renderMeasurements() {
+                // Render distance measurements
+                this.measurements.distances.forEach(measurement => {
+                    const body1 = this.bodies[measurement.body1];
+                    const body2 = this.bodies[measurement.body2];
+                    
+                    if (body1 && body2) {
+                        // Draw line
+                        this.ctx.strokeStyle = '#ffc107';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.setLineDash([5, 5]);
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(body1.x, body1.y);
+                        this.ctx.lineTo(body2.x, body2.y);
+                        this.ctx.stroke();
+                        this.ctx.setLineDash([]);
+                        
+                        // Draw distance label
+                        const midX = (body1.x + body2.x) / 2;
+                        const midY = (body1.y + body2.y) / 2;
+                        
+                        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                        this.ctx.fillRect(midX - 50, midY - 12, 100, 24);
+                        this.ctx.fillStyle = '#ffc107';
+                        this.ctx.font = '10px Arial';
+                        this.ctx.textAlign = 'center';
+                        this.ctx.fillText(measurement.distance, midX, midY - 2);
+                        this.ctx.fillText(measurement.realDistance, midX, midY + 8);
+                    }
+                });
+                
+                // Render angle measurements
+                this.measurements.angles.forEach(measurement => {
+                    const center = this.bodies[measurement.center];
+                    const body1 = this.bodies[measurement.body1];
+                    const body2 = this.bodies[measurement.body2];
+                    
+                    if (center && body1 && body2) {
+                        // Draw angle arc
+                        this.ctx.strokeStyle = '#ff6b35';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.setLineDash([3, 3]);
+                        
+                        // Draw lines to bodies
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(center.x, center.y);
+                        this.ctx.lineTo(body1.x, body1.y);
+                        this.ctx.moveTo(center.x, center.y);
+                        this.ctx.lineTo(body2.x, body2.y);
+                        this.ctx.stroke();
+                        
+                        // Draw arc
+                        const angle1 = Math.atan2(body1.y - center.y, body1.x - center.x);
+                        const angle2 = Math.atan2(body2.y - center.y, body2.x - center.x);
+                        const arcRadius = 30;
+                        
+                        this.ctx.beginPath();
+                        this.ctx.arc(center.x, center.y, arcRadius, angle1, angle2);
+                        this.ctx.stroke();
+                        this.ctx.setLineDash([]);
+                        
+                        // Draw angle label
+                        const midAngle = (angle1 + angle2) / 2;
+                        const labelX = center.x + Math.cos(midAngle) * (arcRadius + 15);
+                        const labelY = center.y + Math.sin(midAngle) * (arcRadius + 15);
+                        
+                        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                        this.ctx.fillRect(labelX - 25, labelY - 8, 50, 16);
+                        this.ctx.fillStyle = '#ff6b35';
+                        this.ctx.font = '10px Arial';
+                        this.ctx.textAlign = 'center';
+                        this.ctx.fillText(measurement.angle, labelX, labelY + 3);
+                    }
+                });
+                
+                // Render orbital data overlays
+                this.measurements.orbitalData.forEach(data => {
+                    const body = this.bodies[data.bodyName];
+                    if (body && body.orbitRadius) {
+                        // Highlight orbital path
+                        this.ctx.strokeStyle = '#4caf50';
+                        this.ctx.lineWidth = 3;
+                        this.ctx.setLineDash([10, 5]);
+                        
+                        if (body.parent) {
+                            const parent = this.bodies[body.parent];
+                            this.ctx.beginPath();
+                            this.ctx.arc(parent.x, parent.y, body.orbitRadius, 0, Math.PI * 2);
+                            this.ctx.stroke();
+                        } else {
+                            this.ctx.beginPath();
+                            this.ctx.arc(0, 0, body.orbitRadius, 0, Math.PI * 2);
+                            this.ctx.stroke();
+                        }
+                        this.ctx.setLineDash([]);
+                        
+                        // Draw orbital data box
+                        const boxX = body.x + body.radius + 10;
+                        const boxY = body.y - 40;
+                        const boxWidth = 120;
+                        const boxHeight = 80;
+                        
+                        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
+                        this.ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
+                        this.ctx.strokeStyle = '#4caf50';
+                        this.ctx.lineWidth = 1;
+                        this.ctx.strokeRect(boxX, boxY, boxWidth, boxHeight);
+                        
+                        this.ctx.fillStyle = '#4caf50';
+                        this.ctx.font = '9px Arial';
+                        this.ctx.textAlign = 'left';
+                        this.ctx.fillText(`${body.name} Orbital Data:`, boxX + 5, boxY + 12);
+                        this.ctx.fillStyle = 'white';
+                        this.ctx.fillText(`Period: ${data.period}`, boxX + 5, boxY + 25);
+                        this.ctx.fillText(`Velocity: ${data.velocity}`, boxX + 5, boxY + 37);
+                        this.ctx.fillText(`Distance: ${data.distance}`, boxX + 5, boxY + 49);
+                        this.ctx.fillText(`Eccentricity: ${data.eccentricity}`, boxX + 5, boxY + 61);
+                        this.ctx.fillText(`Current Pos: ${data.position}°`, boxX + 5, boxY + 73);
+                    }
+                });
+                
+                // Render current selection for active measurement modes
+                if ((this.distanceMode || this.angleMode) && this.selectedBodies.length > 0) {
+                    this.selectedBodies.forEach(bodyName => {
+                        const body = this.bodies[bodyName];
+                        if (body) {
+                            this.ctx.strokeStyle = this.distanceMode ? '#ffc107' : '#ff6b35';
+                            this.ctx.lineWidth = 3;
+                            this.ctx.beginPath();
+                            this.ctx.arc(body.x, body.y, body.radius + 5, 0, Math.PI * 2);
+                            this.ctx.stroke();
+                        }
+                    });
+                }
+            }
+            
+            renderTrails() {
+                Object.keys(this.trails).forEach(key => {
+                    const trail = this.trails[key];
+                    const body = this.bodies[key];
+                    
+                    if (trail && trail.length > 1 && body) {
+                        this.ctx.strokeStyle = body.color + '40';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(trail[0].x, trail[0].y);
+                        
+                        for (let i = 1; i < trail.length; i++) {
+                            this.ctx.lineTo(trail[i].x, trail[i].y);
+                        }
+                        this.ctx.stroke();
+                    }
+                });
+            }
+            
+            renderAsteroids() {
+                this.asteroids.forEach(asteroid => {
+                    this.ctx.fillStyle = asteroid.color;
+                    this.ctx.beginPath();
+                    this.ctx.arc(asteroid.x, asteroid.y, asteroid.radius, 0, Math.PI * 2);
+                    this.ctx.fill();
+                });
+            }
+            
+            renderChallenge() {
+                if (this.currentChallenge === 'hohmann') {
+                    this.renderHohmannTransfer();
+                } else if (this.currentChallenge === 'eclipse') {
+                    this.renderEclipsePredictor();
+                }
+            }
+            
+            renderHohmannTransfer() {
+                const earth = this.bodies.earth;
+                const mars = this.bodies.mars;
+                
+                if (earth && mars) {
+                    // Draw transfer orbit
+                    this.ctx.strokeStyle = '#ff6b35';
+                    this.ctx.lineWidth = 2;
+                    this.ctx.setLineDash([10, 5]);
+                    
+                    const transferRadius = (earth.orbitRadius + mars.orbitRadius) / 2;
+                    this.ctx.beginPath();
+                    this.ctx.ellipse(0, 0, transferRadius, transferRadius * 0.8, 0, 0, Math.PI * 2);
+                    this.ctx.stroke();
+                    this.ctx.setLineDash([]);
+                }
+            }
+            
+            renderEclipsePredictor() {
+                const earth = this.bodies.earth;
+                const moon = this.bodies.moon;
+                const sun = this.bodies.sun;
+                
+                if (earth && moon && sun) {
+                    // Check for eclipse alignment
+                    const earthSunAngle = Math.atan2(earth.y - sun.y, earth.x - sun.x);
+                    const moonEarthAngle = Math.atan2(moon.y - earth.y, moon.x - earth.x);
+                    const angleDiff = Math.abs(earthSunAngle - moonEarthAngle);
+                    
+                    if (angleDiff < 0.1 || angleDiff > Math.PI * 2 - 0.1) {
+                        this.ctx.fillStyle = 'rgba(255, 0, 0, 0.3)';
+                        this.ctx.beginPath();
+                        this.ctx.arc(earth.x, earth.y, 50, 0, Math.PI * 2);
+                        this.ctx.fill();
+                        
+                        this.ctx.fillStyle = 'red';
+                        this.ctx.font = '12px Arial';
+                        this.ctx.fillText('ECLIPSE!', earth.x - 25, earth.y - 60);
+                    }
+                }
+            }
+            
+            updateAsteroids() {
+                this.asteroids.forEach(asteroid => {
+                    // Simple orbital motion for asteroids
+                    asteroid.angle += asteroid.speed * this.timeSpeed * 0.016;
+                    asteroid.x = Math.cos(asteroid.angle) * asteroid.orbitRadius;
+                    asteroid.y = Math.sin(asteroid.angle) * asteroid.orbitRadius;
+                });
+            }
+            
+            handleBodyClick(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const clickX = e.clientX - rect.left - this.canvas.width / 2;
+                const clickY = e.clientY - rect.top - this.canvas.height / 2;
+                
+                // Apply inverse camera transformations
+                const cos = Math.cos(-this.camera.rotation);
+                const sin = Math.sin(-this.camera.rotation);
+                
+                // Undo zoom
+                const scaledX = clickX / this.camera.zoom;
+                const scaledY = clickY / this.camera.zoom;
+                
+                // Undo rotation
+                const rotatedX = scaledX * cos - scaledY * sin;
+                const rotatedY = scaledX * sin + scaledY * cos;
+                
+                // Undo translation
+                const transformedX = rotatedX - this.camera.x;
+                const transformedY = rotatedY - this.camera.y;
+                
+                // Check for body clicks
+                Object.keys(this.bodies).forEach(key => {
+                    const body = this.bodies[key];
+                    const dx = transformedX - body.x;
+                    const dy = transformedY - body.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance <= body.radius + 5) {
+                        this.showBodyInfo(body);
+                        this.currentDiscovery = body;
+                        this.socialStats.discoveries++;
+                        this.saveSocialStats();
+                    }
+                });
+            }
+            
+            handleMeasurementClick(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const clickX = e.clientX - rect.left - this.canvas.width / 2;
+                const clickY = e.clientY - rect.top - this.canvas.height / 2;
+                
+                // Apply inverse camera transformations
+                const cos = Math.cos(-this.camera.rotation);
+                const sin = Math.sin(-this.camera.rotation);
+                
+                // Undo zoom
+                const scaledX = clickX / this.camera.zoom;
+                const scaledY = clickY / this.camera.zoom;
+                
+                // Undo rotation
+                const rotatedX = scaledX * cos - scaledY * sin;
+                const rotatedY = scaledX * sin + scaledY * cos;
+                
+                // Undo translation
+                const transformedX = rotatedX - this.camera.x;
+                const transformedY = rotatedY - this.camera.y;
+                
+                let clickedBody = null;
+                let minDistance = Infinity;
+                
+                Object.keys(this.bodies).forEach(key => {
+                    const body = this.bodies[key];
+                    const dx = transformedX - body.x;
+                    const dy = transformedY - body.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance <= body.radius + 10 && distance < minDistance) {
+                        clickedBody = key;
+                        minDistance = distance;
+                    }
+                });
+                
+                if (clickedBody) {
+                    if (this.distanceMode) {
+                        this.handleDistanceSelection(clickedBody);
+                    } else if (this.angleMode) {
+                        this.handleAngleSelection(clickedBody);
+                    } else if (this.orbitalMode) {
+                        this.handleOrbitalSelection(clickedBody);
+                    }
+                }
+            }
+            
+            handleDistanceSelection(bodyName) {
+                if (this.selectedBodies.includes(bodyName)) {
+                    this.selectedBodies = this.selectedBodies.filter(b => b !== bodyName);
+                } else if (this.selectedBodies.length < 2) {
+                    this.selectedBodies.push(bodyName);
+                    
+                    if (this.selectedBodies.length === 2) {
+                        this.createDistanceMeasurement();
+                    }
+                } else {
+                    this.selectedBodies = [bodyName];
+                }
+            }
+            
+            handleAngleSelection(bodyName) {
+                if (this.selectedBodies.includes(bodyName)) {
+                    this.selectedBodies = this.selectedBodies.filter(b => b !== bodyName);
+                } else if (this.selectedBodies.length < 3) {
+                    this.selectedBodies.push(bodyName);
+                    
+                    if (this.selectedBodies.length === 3) {
+                        this.createAngleMeasurement();
+                    }
+                } else {
+                    this.selectedBodies = [bodyName];
+                }
+            }
+            
+            handleOrbitalSelection(bodyName) {
+                const body = this.bodies[bodyName];
+                if (body && body.orbitRadius) {
+                    this.createOrbitalMeasurement(bodyName);
+                }
+            }
+            
+            createDistanceMeasurement() {
+                const body1 = this.bodies[this.selectedBodies[0]];
+                const body2 = this.bodies[this.selectedBodies[1]];
+                
+                if (body1 && body2) {
+                    const dx = body2.x - body1.x;
+                    const dy = body2.y - body1.y;
+                    const pixelDistance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // Calculate real distance
+                    let realDistance;
+                    if (body1.realOrbitRadius && body2.realOrbitRadius) {
+                        const realDx = body2.realOrbitRadius - body1.realOrbitRadius;
+                        realDistance = Math.abs(realDx / 1000000).toFixed(1) + ' million km';
+                    } else {
+                        realDistance = (pixelDistance * 1000000).toFixed(0) + ' km (approx)';
+                    }
+                    
+                    const measurement = {
+                        id: Date.now(),
+                        body1: this.selectedBodies[0],
+                        body2: this.selectedBodies[1],
+                        distance: pixelDistance.toFixed(1) + ' units',
+                        realDistance: realDistance
+                    };
+                    
+                    this.measurements.distances.push(measurement);
+                    this.selectedBodies = [];
+                }
+            }
+            
+            createAngleMeasurement() {
+                const center = this.bodies[this.selectedBodies[0]];
+                const body1 = this.bodies[this.selectedBodies[1]];
+                const body2 = this.bodies[this.selectedBodies[2]];
+                
+                if (center && body1 && body2) {
+                    const angle1 = Math.atan2(body1.y - center.y, body1.x - center.x);
+                    const angle2 = Math.atan2(body2.y - center.y, body2.x - center.x);
+                    let angleDiff = Math.abs(angle2 - angle1);
+                    
+                    // Normalize to 0-180 degrees
+                    if (angleDiff > Math.PI) {
+                        angleDiff = 2 * Math.PI - angleDiff;
+                    }
+                    
+                    const angleDegrees = (angleDiff * 180 / Math.PI).toFixed(1);
+                    
+                    const measurement = {
+                        id: Date.now(),
+                        center: this.selectedBodies[0],
+                        body1: this.selectedBodies[1],
+                        body2: this.selectedBodies[2],
+                        angle: angleDegrees + '°'
+                    };
+                    
+                    this.measurements.angles.push(measurement);
+                    this.selectedBodies = [];
+                }
+            }
+            
+            createOrbitalMeasurement(bodyName) {
+                const body = this.bodies[bodyName];
+                if (!body || !body.orbitRadius) return;
+                
+                // Calculate orbital period in Earth days
+                const periodSeconds = 2 * Math.PI / body.orbitSpeed;
+                const periodDays = body.parent ? 
+                    (periodSeconds / 86400).toFixed(1) + ' days' :
+                    (periodSeconds / (365.25 * 86400)).toFixed(1) + ' years';
+                
+                // Calculate orbital velocity
+                const velocity = body.parent ?
+                    (body.realOrbitRadius * 2 * Math.PI / (periodSeconds) / 1000).toFixed(1) + ' km/s' :
+                    (body.realOrbitRadius * 2 * Math.PI / (periodSeconds) / 1000).toFixed(1) + ' km/s';
+                
+                // Distance from parent
+                const distance = body.parent ?
+                    (body.realOrbitRadius / 1000).toFixed(0) + ' km' :
+                    (body.realOrbitRadius / 1000000).toFixed(1) + ' million km';
+                
+                // Current orbital position
+                const position = ((body.angle * 180 / Math.PI) % 360).toFixed(0);
+                
+                // Eccentricity (simplified)
+                const eccentricity = body.name === 'Mercury' ? '0.21' :
+                                   body.name === 'Mars' ? '0.09' :
+                                   body.name === 'Earth' ? '0.02' : '< 0.05';
+                
+                const measurement = {
+                    id: Date.now(),
+                    bodyName: bodyName,
+                    period: periodDays,
+                    velocity: velocity,
+                    distance: distance,
+                    eccentricity: eccentricity,
+                    position: position
+                };
+                
+                // Remove existing measurement for this body
+                this.measurements.orbitalData = this.measurements.orbitalData.filter(
+                    m => m.bodyName !== bodyName
+                );
+                
+                this.measurements.orbitalData.push(measurement);
+            }
+            
+            showBodyInfo(body) {
+                const infoPanel = document.getElementById('celestialInfo');
+                
+                // Generate temperature indicator
+                let tempIndicator = '';
+                if (body.temperature) {
+                    const temps = body.temperature;
+                    let avgTemp = temps.average || temps.surface || temps.cloud_tops || temps.day || 0;
+                    let tempPosition = Math.max(0, Math.min(100, (avgTemp + 300) / 6));
+                    
+                    tempIndicator = `
+                        <div class="temperature-indicator">
+                            <span style="font-size: 10px;">🌡️</span>
+                            <div class="temp-bar">
+                                <div class="temp-marker" style="left: ${tempPosition}%"></div>
+                            </div>
+                            <span style="font-size: 10px;">${avgTemp}°C</span>
+                        </div>
+                    `;
+                }
+                
+                // Generate composition bar
+                let compositionBar = '';
+                if (body.composition) {
+                    const comp = body.composition;
+                    const colors = ['#ff6b35', '#64b5f6', '#4caf50', '#ffeb3b', '#9c27b0'];
+                    let segments = '';
+                    let colorIndex = 0;
+                    
+                    Object.entries(comp).forEach(([element, percentage]) => {
+                        segments += `<div class="composition-segment" style="width: ${percentage}%; background: ${colors[colorIndex % colors.length]}"></div>`;
+                        colorIndex++;
+                    });
+                    
+                    compositionBar = `
+                        <div style="margin: 8px 0;">
+                            <div style="font-size: 10px; color: #90caf9; margin-bottom: 4px;">COMPOSITION</div>
+                            <div class="composition-bar">${segments}</div>
+                        </div>
+                    `;
+                }
+                
+                // Generate orbital visualization
+                let orbitalViz = '';
+                if (body.orbitRadius && !body.parent) {
+                    orbitalViz = `
+                        <div class="orbital-visualization">
+                            <div class="orbit-ring">
+                                <div class="orbit-planet"></div>
+                            </div>
+                            <div style="font-size: 9px; color: #90caf9;">Orbital Period: ${body.yearLength} days</div>
+                        </div>
+                    `;
+                }
+                
+                // Generate planet stats
+                let stats = '';
+                if (body.name !== 'Sun') {
+                    stats = `
+                        <div class="planet-stats">
+                            <div class="stat-item">
+                                <div class="stat-label">Gravity</div>
+                                <div class="stat-value">${body.gravity || 'N/A'} m/s²</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Day Length</div>
+                                <div class="stat-value">${Math.abs(body.dayLength || 0).toFixed(1)} ${body.dayLength < 0 ? '(retrograde)' : ''} days</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Moons</div>
+                                <div class="stat-value">${body.moons || 0}</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Atmosphere</div>
+                                <div class="stat-value">${body.atmosphere || 'None'}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    stats = `
+                        <div class="planet-stats">
+                            <div class="stat-item">
+                                <div class="stat-label">Surface Temp</div>
+                                <div class="stat-value">${body.temperature.surface}°C</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Core Temp</div>
+                                <div class="stat-value">${(body.temperature.core / 1000000).toFixed(1)}M°C</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Age</div>
+                                <div class="stat-value">${body.age} billion years</div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-label">Type</div>
+                                <div class="stat-value">${body.type}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                // Special features
+                let specialFeatures = '';
+                if (body.hasRings) specialFeatures += '<span style="background: rgba(255,171,64,0.2); padding: 2px 6px; border-radius: 10px; font-size: 9px; margin: 2px;">🪐 Ring System</span>';
+                if (body.greatRedSpot) specialFeatures += '<span style="background: rgba(244,67,54,0.2); padding: 2px 6px; border-radius: 10px; font-size: 9px; margin: 2px;">🌪️ Great Red Spot</span>';
+                if (body.polarIceCaps) specialFeatures += '<span style="background: rgba(33,150,243,0.2); padding: 2px 6px; border-radius: 10px; font-size: 9px; margin: 2px;">🧊 Polar Ice</span>';
+                if (body.waterCoverage) specialFeatures += '<span style="background: rgba(33,150,243,0.2); padding: 2px 6px; border-radius: 10px; font-size: 9px; margin: 2px;">🌊 71% Water</span>';
+                
+                infoPanel.innerHTML = `
+                    <div class="celestial-info">
+                        <div class="planet-header">
+                            <div class="planet-title">
+                                <span class="planet-emoji">${body.emoji || '🌌'}</span>
+                                <div>
+                                    <div class="planet-name">${body.name}</div>
+                                    <div style="font-size: 11px; color: #90caf9;">${body.realRadius ? body.realRadius.toLocaleString() + ' km radius' : ''}</div>
+                                </div>
+                            </div>
+                            <div class="planet-type">${body.type || 'Celestial Body'}</div>
+                        </div>
+                        
+                        ${stats}
+                        
+                        ${tempIndicator}
+                        ${compositionBar}
+                        ${orbitalViz}
+                        
+                        ${specialFeatures ? `<div style="margin: 10px 0;">${specialFeatures}</div>` : ''}
+                        
+                        <div class="planet-description">
+                            ${body.info}
+                        </div>
+                        
+                        ${body.funFact ? `<div class="fun-fact">${body.funFact}</div>` : ''}
+                    </div>
+                `;
+            }
+            
+            // Touch handling methods
+            handleTouchStart(e) {
+                const touches = e.touches;
+                
+                if (touches.length === 1) {
+                    // Single touch - rotation
+                    this.mouse.down = true;
+                    this.mouse.lastX = touches[0].clientX;
+                    this.mouse.lastY = touches[0].clientY;
+                } else if (touches.length === 2) {
+                    // Two finger pinch - zoom
+                    const dx = touches[0].clientX - touches[1].clientX;
+                    const dy = touches[0].clientY - touches[1].clientY;
+                    this.lastTouchDistance = Math.sqrt(dx * dx + dy * dy);
+                }
+                
+                // Store touch positions
+                for (let i = 0; i < touches.length; i++) {
+                    this.touches[touches[i].identifier] = {
+                        x: touches[i].clientX,
+                        y: touches[i].clientY
+                    };
+                }
+            }
+            
+            handleTouchMove(e) {
+                const touches = e.touches;
+                
+                if (touches.length === 1 && this.mouse.down) {
+                    // Single touch rotation
+                    const deltaX = touches[0].clientX - this.mouse.lastX;
+                    const deltaY = touches[0].clientY - this.mouse.lastY;
+                    this.camera.rotation += deltaX * 0.01;
+                    this.camera.y += deltaY * 0.5;
+                    this.mouse.lastX = touches[0].clientX;
+                    this.mouse.lastY = touches[0].clientY;
+                } else if (touches.length === 2) {
+                    // Two finger pinch zoom
+                    const dx = touches[0].clientX - touches[1].clientX;
+                    const dy = touches[0].clientY - touches[1].clientY;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (this.lastTouchDistance > 0) {
+                        const zoomFactor = distance / this.lastTouchDistance;
+                        this.camera.zoom = Math.max(0.1, Math.min(5, this.camera.zoom * zoomFactor));
+                    }
+                    
+                    this.lastTouchDistance = distance;
+                }
+            }
+            
+            handleTouchEnd(e) {
+                const touches = e.touches;
+                
+                if (touches.length === 0) {
+                    this.mouse.down = false;
+                    this.lastTouchDistance = 0;
+                    
+                    // Handle tap for body selection
+                    if (e.changedTouches.length === 1) {
+                        const touch = e.changedTouches[0];
+                        const fakeEvent = {
+                            clientX: touch.clientX,
+                            clientY: touch.clientY
+                        };
+                        
+                        setTimeout(() => {
+                            if (this.distanceMode || this.angleMode || this.orbitalMode) {
+                                this.handleMeasurementClick(fakeEvent);
+                            } else {
+                                this.handleBodyClick(fakeEvent);
+                            }
+                        }, 100);
+                    }
+                }
+                
+                // Clear stored touches
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    delete this.touches[e.changedTouches[i].identifier];
+                }
+            }
+            
+            showGestureHint() {
+                if (this.isMobile) {
+                    const hint = document.getElementById('gestureHint');
+                    hint.classList.add('show');
+                    setTimeout(() => {
+                        hint.classList.remove('show');
+                    }, 3000);
+                }
+            }
+            
+            gameLoop() {
+                this.updatePositions();
+                this.render();
+                this.updateLiveData();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            updateLiveData() {
+                // Update FPS counter
+                this.frameCount++;
+                const now = Date.now();
+                if (now - this.lastFpsUpdate >= 1000) {
+                    this.fps = Math.round((this.frameCount * 1000) / (now - this.lastFpsUpdate));
+                    this.frameCount = 0;
+                    this.lastFpsUpdate = now;
+                    
+                    const fpsElement = document.getElementById('fpsCounter');
+                    if (fpsElement) fpsElement.textContent = this.fps;
+                }
+                
+                // Update object count
+                const totalObjects = Object.keys(this.bodies).length + this.asteroids.length;
+                const objectCountElement = document.getElementById('objectCount');
+                if (objectCountElement) objectCountElement.textContent = totalObjects;
+                
+                // Update seasonal information
+                const earthAngle = this.bodies.earth.angle;
+                const seasons = ['Spring', 'Summer', 'Autumn', 'Winter'];
+                const seasonIndex = Math.floor(((earthAngle + Math.PI/2) / (Math.PI * 2)) * 4) % 4;
+                const seasonElement = document.getElementById('earthSeason');
+                if (seasonElement) seasonElement.textContent = seasons[seasonIndex];
+                
+                // Calculate Mars opposition
+                const earthMarsAngle = Math.abs(this.bodies.earth.angle - this.bodies.mars.angle);
+                const daysToOpposition = Math.floor((Math.PI - earthMarsAngle) / (this.bodies.earth.orbitSpeed - this.bodies.mars.orbitSpeed) / this.timeSpeed);
+                const oppositionElement = document.getElementById('marsOpposition');
+                if (oppositionElement) oppositionElement.textContent = daysToOpposition > 0 ? `${daysToOpposition} days` : 'Now!';
+            }
+        }
+        
+        // Global functions for UI controls
+        let game;
+        
+        function focusOnBody(bodyName) {
+            if (game) {
+                game.focusTarget = bodyName;
+                game.camera.zoom = bodyName === 'sun' ? 0.5 : 1.5;
+            }
+        }
+        
+        function toggleOrbits() {
+            if (game) {
+                game.showOrbits = !game.showOrbits;
+                const btn = document.getElementById('orbitBtn');
+                if (btn) btn.textContent = game.showOrbits ? 'Hide Orbits' : 'Show Orbits';
+            }
+        }
+        
+        function toggleLabels() {
+            if (game) {
+                game.showLabels = !game.showLabels;
+                const btn = document.getElementById('labelBtn');
+                if (btn) btn.textContent = game.showLabels ? 'Hide Labels' : 'Show Labels';
+            }
+        }
+        
+        function resetView() {
+            if (game) {
+                game.camera = { x: 0, y: 0, zoom: 1, rotation: 0 };
+                game.focusTarget = null;
+            }
+        }
+        
+        function toggleDistanceTool() {
+            if (game) {
+                // Turn off other modes
+                game.angleMode = false;
+                game.orbitalMode = false;
+                document.getElementById('angleBtn')?.classList.remove('active');
+                document.getElementById('orbitalBtn')?.classList.remove('active');
+                
+                // Reset button text for other modes
+                const angleBtn = document.getElementById('angleBtn');
+                const orbitalBtn = document.getElementById('orbitalBtn');
+                if (angleBtn) angleBtn.textContent = 'Angle Tool';
+                if (orbitalBtn) orbitalBtn.textContent = 'Orbital Data';
+                
+                game.distanceMode = !game.distanceMode;
+                game.selectedBodies = [];
+                const btn = document.getElementById('distanceBtn');
+                if (btn) {
+                    btn.classList.toggle('active');
+                    btn.textContent = game.distanceMode ? 'Exit Distance Tool' : 'Distance Tool';
+                }
+                
+                // Show instruction
+                if (game.distanceMode) {
+                    game.showBodyInfo({
+                        name: 'Distance Tool Active',
+                        info: 'Click any two planets to measure the distance between them. The yellow dashed line will show both simulation units and real-world distances.',
+                        realRadius: 0
+                    });
+                }
+            }
+        }
+        
+        function toggleAngleTool() {
+            if (game) {
+                // Turn off other modes
+                game.distanceMode = false;
+                game.orbitalMode = false;
+                document.getElementById('distanceBtn')?.classList.remove('active');
+                document.getElementById('orbitalBtn')?.classList.remove('active');
+                
+                // Reset button text for other modes
+                const distanceBtn = document.getElementById('distanceBtn');
+                const orbitalBtn = document.getElementById('orbitalBtn');
+                if (distanceBtn) distanceBtn.textContent = 'Distance Tool';
+                if (orbitalBtn) orbitalBtn.textContent = 'Orbital Data';
+                
+                game.angleMode = !game.angleMode;
+                game.selectedBodies = [];
+                const btn = document.getElementById('angleBtn');
+                if (btn) {
+                    btn.classList.toggle('active');
+                    btn.textContent = game.angleMode ? 'Exit Angle Tool' : 'Angle Tool';
+                }
+                
+                // Show instruction
+                if (game.angleMode) {
+                    game.showBodyInfo({
+                        name: 'Angle Tool Active',
+                        info: 'Click three planets to measure the angle between them. First click = center point, next two clicks = angle endpoints. Perfect for measuring planetary alignments!',
+                        realRadius: 0
+                    });
+                }
+            }
+        }
+        
+        function toggleOrbitalTool() {
+            if (game) {
+                // Turn off other modes
+                game.distanceMode = false;
+                game.angleMode = false;
+                document.getElementById('distanceBtn')?.classList.remove('active');
+                document.getElementById('angleBtn')?.classList.remove('active');
+                
+                // Reset button text for other modes
+                const distanceBtn = document.getElementById('distanceBtn');
+                const angleBtn = document.getElementById('angleBtn');
+                if (distanceBtn) distanceBtn.textContent = 'Distance Tool';
+                if (angleBtn) angleBtn.textContent = 'Angle Tool';
+                
+                game.orbitalMode = !game.orbitalMode;
+                game.selectedBodies = [];
+                const btn = document.getElementById('orbitalBtn');
+                if (btn) {
+                    btn.classList.toggle('active');
+                    btn.textContent = game.orbitalMode ? 'Exit Orbital Tool' : 'Orbital Data';
+                }
+                
+                // Show instruction
+                if (game.orbitalMode) {
+                    game.showBodyInfo({
+                        name: 'Orbital Data Tool Active',
+                        info: 'Click any planet to see detailed orbital information including period, velocity, distance, eccentricity, and current position. The orbit will be highlighted in green!',
+                        realRadius: 0
+                    });
+                }
+            }
+        }
+        
+        function clearMeasurements() {
+            if (game) {
+                game.measurements = {
+                    distances: [],
+                    angles: [],
+                    orbitalData: []
+                };
+                game.selectedBodies = [];
+                
+                // Reset all measurement tool buttons
+                game.distanceMode = false;
+                game.angleMode = false;
+                game.orbitalMode = false;
+                
+                document.getElementById('distanceBtn')?.classList.remove('active');
+                document.getElementById('angleBtn')?.classList.remove('active');
+                document.getElementById('orbitalBtn')?.classList.remove('active');
+                
+                const distanceBtn = document.getElementById('distanceBtn');
+                const angleBtn = document.getElementById('angleBtn');
+                const orbitalBtn = document.getElementById('orbitalBtn');
+                
+                if (distanceBtn) distanceBtn.textContent = 'Distance Tool';
+                if (angleBtn) angleBtn.textContent = 'Angle Tool';
+                if (orbitalBtn) orbitalBtn.textContent = 'Orbital Data';
+            }
+        }
+        
+        function showRealScale() {
+            if (game) {
+                game.realScale = !game.realScale;
+                const btn = document.getElementById('scaleBtn');
+                if (btn) {
+                    btn.classList.toggle('active');
+                    btn.textContent = game.realScale ? 'Game Scale' : 'Real Scale';
+                }
+            }
+        }
+        
+        function toggleTrails() {
+            if (game) {
+                game.showTrails = !game.showTrails;
+                if (!game.showTrails) {
+                    game.trails = {};
+                }
+                const btn = document.getElementById('trailBtn');
+                if (btn) {
+                    btn.classList.toggle('active');
+                    btn.textContent = game.showTrails ? 'Hide Trails' : 'Show Trails';
+                }
+            }
+        }
+        
+        function addAsteroid() {
+            if (game) {
+                const asteroid = {
+                    x: 0,
+                    y: 0,
+                    radius: Math.random() * 3 + 1,
+                    color: '#8d6e63',
+                    orbitRadius: Math.random() * 100 + 150,
+                    angle: Math.random() * Math.PI * 2,
+                    speed: Math.random() * 0.02 + 0.005
+                };
+                
+                asteroid.x = Math.cos(asteroid.angle) * asteroid.orbitRadius;
+                asteroid.y = Math.sin(asteroid.angle) * asteroid.orbitRadius;
+                
+                game.asteroids.push(asteroid);
+            }
+        }
+        
+        function startChallenge(type) {
+            if (!game) return;
+            
+            // Clear previous challenge
+            document.querySelectorAll('.challenge-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            if (game.currentChallenge === type) {
+                game.currentChallenge = null;
+                return;
+            }
+            
+            game.currentChallenge = type;
+            if (event && event.target) event.target.classList.add('active');
+            
+            if (type === 'hohmann') {
+                game.focusTarget = null;
+                game.camera.zoom = 0.8;
+                game.showBodyInfo({
+                    name: 'Hohmann Transfer',
+                    info: 'This shows the most efficient orbit to transfer from Earth to Mars. The orange ellipse represents the transfer orbit that uses minimum energy.',
+                    realRadius: 0
+                });
+            } else if (type === 'gravity') {
+                addAsteroid();
+                game.showBodyInfo({
+                    name: 'Gravity Assist',
+                    info: 'Watch how asteroids can use planetary gravity to change their trajectory. Adjust gravity strength to see the effects!',
+                    realRadius: 0
+                });
+            } else if (type === 'eclipse') {
+                game.focusTarget = 'earth';
+                game.camera.zoom = 2;
+                game.showBodyInfo({
+                    name: 'Eclipse Predictor',
+                    info: 'When the Moon passes between Earth and Sun, a solar eclipse occurs. Watch for the red warning when alignment happens!',
+                    realRadius: 0
+                });
+            }
+        }
+        
+        // Social Media Functions
+        function takeScreenshot() {
+            if (!game) return;
+            
+            // Create a temporary canvas for the screenshot
+            const screenshotCanvas = document.createElement('canvas');
+            const screenshotCtx = screenshotCanvas.getContext('2d');
+            
+            screenshotCanvas.width = game.canvas.width;
+            screenshotCanvas.height = game.canvas.height;
+            
+            // Copy the current canvas content
+            screenshotCtx.drawImage(game.canvas, 0, 0);
+            
+            // Add watermark
+            screenshotCtx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            screenshotCtx.fillRect(10, screenshotCanvas.height - 40, 300, 30);
+            screenshotCtx.fillStyle = 'white';
+            screenshotCtx.font = '14px Arial';
+            screenshotCtx.fillText('🌌 Solar System Explorer - Canva Code', 15, screenshotCanvas.height - 20);
+            
+            // Convert to data URL
+            const dataURL = screenshotCanvas.toDataURL('image/png');
+            game.lastScreenshot = dataURL;
+            
+            // Update stats
+            game.socialStats.screenshots++;
+            game.saveSocialStats();
+            
+            // Download the screenshot
+            const link = document.createElement('a');
+            link.download = `solar-system-${Date.now()}.png`;
+            link.href = dataURL;
+            link.click();
+            
+            // Show success message
+            game.showBodyInfo({
+                name: 'Screenshot Captured! 📸',
+                info: 'Your solar system screenshot has been saved! You can now share it on social media to show off your space discoveries.',
+                realRadius: 0
+            });
+        }
+        
+        function shareDiscovery() {
+            if (!game || !game.currentDiscovery) {
+                game.showBodyInfo({
+                    name: 'No Discovery to Share',
+                    info: 'Click on a planet first to discover it, then you can share your findings! Each celestial body has fascinating facts to explore.',
+                    realRadius: 0
+                });
+                return;
+            }
+            
+            openSocialModal('discovery');
+        }
+        
+        function openSocialModal(platform) {
+            const modal = document.getElementById('shareModal');
+            const shareText = document.getElementById('shareText');
+            const shareButtons = document.getElementById('shareButtons');
+            const shareCanvas = document.getElementById('shareCanvas');
+            
+            let text = '';
+            let hashtags = '#SpaceExploration #Astronomy #SolarSystem #Science';
+            
+            if (platform === 'discovery' && game.currentDiscovery) {
+                const body = game.currentDiscovery;
+                text = `🌌 Just discovered amazing details about ${body.name} in the Solar System Explorer! ${body.funFact} ${hashtags}`;
+            } else {
+                text = `🚀 Exploring our amazing Solar System with this interactive 3D simulator! Did you know there are over 200 moons in our solar system? ${hashtags}`;
+            }
+            
+            shareText.textContent = text;
+            
+            // Show screenshot if available
+            if (game.lastScreenshot) {
+                shareCanvas.style.display = 'block';
+                shareCanvas.width = 300;
+                shareCanvas.height = 200;
+                const ctx = shareCanvas.getContext('2d');
+                const img = new Image();
+                img.onload = () => {
+                    ctx.drawImage(img, 0, 0, 300, 200);
+                };
+                img.src = game.lastScreenshot;
+            } else {
+                shareCanvas.style.display = 'none';
+            }
+            
+            // Generate share buttons
+            const encodedText = encodeURIComponent(text);
+            const url = encodeURIComponent(window.location.href);
+            
+            shareButtons.innerHTML = `
+                <button onclick="shareToTwitter('${encodedText}', '${url}')" class="social-btn twitter">🐦 Twitter</button>
+                <button onclick="shareToFacebook('${url}')" class="social-btn facebook">📘 Facebook</button>
+                <button onclick="shareToLinkedIn('${encodedText}', '${url}')" class="social-btn linkedin">💼 LinkedIn</button>
+                <button onclick="copyToClipboard('${text.replace(/'/g, "\\'")}', '${url}')" class="social-btn">📋 Copy Link</button>
+            `;
+            
+            modal.classList.add('show');
+        }
+        
+        function shareToTwitter(text, url) {
+            const twitterUrl = `https://twitter.com/intent/tweet?text=${text}&url=${url}`;
+            window.open(twitterUrl, '_blank', 'width=600,height=400');
+            updateShareStats();
+        }
+        
+        function shareToFacebook(url) {
+            const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
+            window.open(facebookUrl, '_blank', 'width=600,height=400');
+            updateShareStats();
+        }
+        
+        function shareToLinkedIn(text, url) {
+            const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${url}&summary=${text}`;
+            window.open(linkedinUrl, '_blank', 'width=600,height=400');
+            updateShareStats();
+        }
+        
+        function copyToClipboard(text, url) {
+            const fullText = `${text}\n\nExplore the Solar System: ${decodeURIComponent(url)}`;
+            
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(fullText).then(() => {
+                    alert('🎉 Link copied to clipboard! Share it anywhere you like.');
+                    updateShareStats();
+                });
+            } else {
+                // Fallback for older browsers
+                const textArea = document.createElement('textarea');
+                textArea.value = fullText;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('🎉 Link copied to clipboard! Share it anywhere you like.');
+                updateShareStats();
+            }
+        }
+        
+        function updateShareStats() {
+            if (game) {
+                game.socialStats.shares++;
+                game.saveSocialStats();
+            }
+            closeShareModal();
+        }
+        
+        function closeShareModal() {
+            const modal = document.getElementById('shareModal');
+            modal.classList.remove('show');
+        }
+        
+        // Mobile panel controls
+        function toggleMobilePanel(panelType) {
+            if (!game) return;
+            
+            const controlPanel = document.getElementById('controlPanel');
+            const infoPanel = document.getElementById('infoPanel');
+            const socialPanel = document.getElementById('socialPanel');
+            const controlBtn = document.getElementById('mobileControlBtn');
+            const infoBtn = document.getElementById('mobileInfoBtn');
+            const socialBtn = document.getElementById('mobileSocialBtn');
+            
+            // Initialize social panel visibility if not exists
+            if (!game.mobilePanelsVisible.social) {
+                game.mobilePanelsVisible.social = false;
+            }
+            
+            if (panelType === 'control') {
+                game.mobilePanelsVisible.control = !game.mobilePanelsVisible.control;
+                if (controlPanel) controlPanel.classList.toggle('mobile-visible', game.mobilePanelsVisible.control);
+                if (controlBtn) controlBtn.classList.toggle('active', game.mobilePanelsVisible.control);
+                
+                // Hide other panels if control is shown
+                if (game.mobilePanelsVisible.control) {
+                    if (game.mobilePanelsVisible.info) {
+                        game.mobilePanelsVisible.info = false;
+                        if (infoPanel) infoPanel.classList.remove('mobile-visible');
+                        if (infoBtn) infoBtn.classList.remove('active');
+                    }
+                    if (game.mobilePanelsVisible.social) {
+                        game.mobilePanelsVisible.social = false;
+                        if (socialPanel) socialPanel.classList.remove('mobile-visible');
+                        if (socialBtn) socialBtn.classList.remove('active');
+                    }
+                }
+            } else if (panelType === 'info') {
+                game.mobilePanelsVisible.info = !game.mobilePanelsVisible.info;
+                if (infoPanel) infoPanel.classList.toggle('mobile-visible', game.mobilePanelsVisible.info);
+                if (infoBtn) infoBtn.classList.toggle('active', game.mobilePanelsVisible.info);
+                
+                // Hide other panels if info is shown
+                if (game.mobilePanelsVisible.info) {
+                    if (game.mobilePanelsVisible.control) {
+                        game.mobilePanelsVisible.control = false;
+                        if (controlPanel) controlPanel.classList.remove('mobile-visible');
+                        if (controlBtn) controlBtn.classList.remove('active');
+                    }
+                    if (game.mobilePanelsVisible.social) {
+                        game.mobilePanelsVisible.social = false;
+                        if (socialPanel) socialPanel.classList.remove('mobile-visible');
+                        if (socialBtn) socialBtn.classList.remove('active');
+                    }
+                }
+            } else if (panelType === 'social') {
+                game.mobilePanelsVisible.social = !game.mobilePanelsVisible.social;
+                if (socialPanel) socialPanel.classList.toggle('mobile-visible', game.mobilePanelsVisible.social);
+                if (socialBtn) socialBtn.classList.toggle('active', game.mobilePanelsVisible.social);
+                
+                // Hide other panels if social is shown
+                if (game.mobilePanelsVisible.social) {
+                    if (game.mobilePanelsVisible.control) {
+                        game.mobilePanelsVisible.control = false;
+                        if (controlPanel) controlPanel.classList.remove('mobile-visible');
+                        if (controlBtn) controlBtn.classList.remove('active');
+                    }
+                    if (game.mobilePanelsVisible.info) {
+                        game.mobilePanelsVisible.info = false;
+                        if (infoPanel) infoPanel.classList.remove('mobile-visible');
+                        if (infoBtn) infoBtn.classList.remove('active');
+                    }
+                }
+            }
+        }
+        
+        function togglePause() {
+            if (game) {
+                game.paused = !game.paused;
+                const pauseBtn = document.getElementById('mobilePauseBtn');
+                if (pauseBtn) {
+                    pauseBtn.classList.toggle('active', game.paused);
+                    pauseBtn.textContent = game.paused ? '▶️' : '⏸️';
+                }
+            }
+        }
+        
+        // Close modal when clicking outside
+        document.addEventListener('click', (e) => {
+            const modal = document.getElementById('shareModal');
+            if (e.target === modal) {
+                closeShareModal();
+            }
+        });
+        
+        // Planet Guide Functions
+        function showPlanetGuide() {
+            const guide = document.getElementById('planetGuide');
+            const planetGrid = document.getElementById('planetGrid');
+            
+            // Generate planet cards
+            planetGrid.innerHTML = generatePlanetCards();
+            
+            guide.classList.add('show');
+        }
+        
+        function closePlanetGuide() {
+            const guide = document.getElementById('planetGuide');
+            guide.classList.remove('show');
+        }
+        
+        function generatePlanetCards() {
+            if (!game) return '';
+            
+            const planetOrder = ['sun', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+            let cardsHTML = '';
+            
+            planetOrder.forEach(planetKey => {
+                const planet = game.bodies[planetKey];
+                if (!planet) return;
+                
+                // Generate planet visual with gradient or real image
+                let planetStyle = '';
+                let planetImageContent = planet.emoji;
+                // Use real NASA images for planets if available
+                const planetVideos = {
+                    Sun: 'https://cdn.pixabay.com/video/2023/11/29/191325-890894257_tiny.mp4',
+                    Mercury: 'https://cdn.pixabay.com/video/2024/08/13/226216_tiny.mp4',
+                    Venus: 'https://cdn.pixabay.com/video/2024/08/20/227584_tiny.mp4',
+                    Earth: 'https://cdn.pixabay.com/video/2023/04/07/157828-815648515_tiny.mp4',
+                    Mars: 'https://cdn.pixabay.com/video/2023/11/28/191254-890894254_tiny.mp4',
+                    Jupiter: 'https://cdn.pixabay.com/video/2023/04/25/160398-821086395_tiny.mp4',
+                    Saturn: 'https://cdn.pixabay.com/video/2022/02/01/106311-672600347_tiny.mp4',
+                    Uranus: 'https://cdn.pixabay.com/video/2020/09/15/50040-459915475_tiny.mp4',
+                    Neptune: 'https://cdn.pixabay.com/video/2025/07/12/290894_tiny.mp4'
+                };
+                if (planetVideos[planet.name]) {
+                    planetStyle = `background: #111;`;
+                    planetImageContent = `<video src="${planetVideos[planet.name]}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`;
+                } else if (planet.name === 'Sun') {
+                    planetStyle = 'background: radial-gradient(circle, #FFE082, #FDB813, #FF8F00);';
+                } else if (planet.name === 'Mercury') {
+                    planetStyle = 'background: radial-gradient(circle, #B8A082, #8C7853, #5D4E37);';
+                } else if (planet.name === 'Venus') {
+                    planetStyle = 'background: radial-gradient(circle, #FFE082, #FFC649, #FF8F00);';
+                } else if (planet.name === 'Earth') {
+                    planetStyle = 'background: radial-gradient(circle, #81C784, #6B93D6, #1565C0);';
+                } else if (planet.name === 'Mars') {
+                    planetStyle = 'background: radial-gradient(circle, #FFAB91, #CD5C5C, #8D4004);';
+                } else if (planet.name === 'Jupiter') {
+                    planetStyle = 'background: radial-gradient(circle, #F4E4BC, #D8CA9D, #A0845C);';
+                } else if (planet.name === 'Saturn') {
+                    planetStyle = 'background: radial-gradient(circle, #FFF2CC, #FAD5A5, #E6C79C);';
+                } else if (planet.name === 'Uranus') {
+                    planetStyle = 'background: radial-gradient(circle, #A7E6F7, #4FD0E7, #2196F3);';
+                } else if (planet.name === 'Neptune') {
+                    planetStyle = 'background: radial-gradient(circle, #7B9EF7, #4B70DD, #1A237E);';
+                }
+
+                // Generate planet image with enhanced visuals
+                let planetImageStyle = planetStyle;
+                let planetImageHtml = planetImageContent;
+                
+                // Add special effects for certain planets
+                if (planet.name === 'Saturn') {
+                    planetImageContent += '<div style="position: absolute; width: 120%; height: 2px; background: rgba(200,180,140,0.8); top: 50%; left: -10%; transform: translateY(-50%); border-radius: 1px;"></div>';
+                    planetImageContent += '<div style="position: absolute; width: 140%; height: 1px; background: rgba(180,160,120,0.6); top: 50%; left: -20%; transform: translateY(-50%); border-radius: 1px;"></div>';
+                }
+                
+                // Generate facts
+                let facts = '';
+                if (planet.name !== 'Sun') {
+                    facts = `
+                        <div class="fact-item">
+                            <div class="fact-label">Distance from Sun</div>
+                            <div class="fact-value">${planet.realOrbitRadius ? (planet.realOrbitRadius / 1000000).toFixed(1) + ' million km' : 'N/A'}</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Radius</div>
+                            <div class="fact-value">${planet.realRadius ? planet.realRadius.toLocaleString() + ' km' : 'N/A'}</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Day Length</div>
+                            <div class="fact-value">${planet.dayLength ? Math.abs(planet.dayLength).toFixed(1) + (planet.dayLength < 0 ? ' days (retrograde)' : ' days') : 'N/A'}</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Year Length</div>
+                            <div class="fact-value">${planet.yearLength ? planet.yearLength + ' Earth days' : 'N/A'}</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Gravity</div>
+                            <div class="fact-value">${planet.gravity ? planet.gravity + ' m/s²' : 'N/A'}</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Moons</div>
+                            <div class="fact-value">${planet.moons || 0}</div>
+                        </div>
+                    `;
+                } else {
+                    facts = `
+                        <div class="fact-item">
+                            <div class="fact-label">Type</div>
+                            <div class="fact-value">${planet.type}</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Radius</div>
+                            <div class="fact-value">${planet.realRadius ? planet.realRadius.toLocaleString() + ' km' : 'N/A'}</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Surface Temp</div>
+                            <div class="fact-value">${planet.temperature.surface}°C</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Core Temp</div>
+                            <div class="fact-value">${(planet.temperature.core / 1000000).toFixed(1)}M°C</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Age</div>
+                            <div class="fact-value">${planet.age} billion years</div>
+                        </div>
+                        <div class="fact-item">
+                            <div class="fact-label">Mass</div>
+                            <div class="fact-value">99.86% of Solar System</div>
+                        </div>
+                    `;
+                }
+                
+                // Generate highlights
+                let highlights = '';
+                if (planet.hasRings) highlights += '<span class="highlight-tag">🪐 Ring System</span>';
+                if (planet.greatRedSpot) highlights += '<span class="highlight-tag">🌪️ Great Red Spot</span>';
+                if (planet.polarIceCaps) highlights += '<span class="highlight-tag">🧊 Polar Ice Caps</span>';
+                if (planet.waterCoverage) highlights += '<span class="highlight-tag">🌊 71% Water Coverage</span>';
+                if (planet.name === 'Earth') highlights += '<span class="highlight-tag">🌱 Only Known Life</span>';
+                if (planet.name === 'Venus') highlights += '<span class="highlight-tag">🔥 Hottest Planet</span>';
+                if (planet.name === 'Jupiter') highlights += '<span class="highlight-tag">⚡ Largest Planet</span>';
+                if (planet.name === 'Mercury') highlights += '<span class="highlight-tag">🏃 Fastest Orbit</span>';
+                if (planet.name === 'Mars') highlights += '<span class="highlight-tag">🚀 Future Human Colony</span>';
+                if (planet.name === 'Uranus') highlights += '<span class="highlight-tag">🔄 Rotates Sideways</span>';
+                if (planet.name === 'Neptune') highlights += '<span class="highlight-tag">💨 Windiest Planet</span>';
+                if (planet.name === 'Sun') highlights += '<span class="highlight-tag">⚡ Nuclear Fusion</span><span class="highlight-tag">🌟 G-Type Star</span>';
+                
+                // Generate temperature info
+                let tempInfo = '';
+                if (planet.temperature) {
+                    const temps = planet.temperature;
+                    if (temps.average !== undefined) {
+                        tempInfo = `Average: ${temps.average}°C`;
+                    } else if (temps.surface !== undefined) {
+                        tempInfo = `Surface: ${temps.surface}°C`;
+                    } else if (temps.cloud_tops !== undefined) {
+                        tempInfo = `Cloud Tops: ${temps.cloud_tops}°C`;
+                    } else if (temps.day !== undefined && temps.night !== undefined) {
+                        tempInfo = `Day: ${temps.day}°C, Night: ${temps.night}°C`;
+                    }
+                }
+                
+                cardsHTML += `
+                    <div class="planet-card">
+                        <div class="planet-card-header">
+                            <div class="planet-visual" style="${planetStyle}">
+                                ${planet.emoji}
+                            </div>
+                            <div class="planet-title-section">
+                                <h2>${planet.name}</h2>
+                                <p class="planet-subtitle">${planet.type}</p>
+                                ${tempInfo ? `<p class="planet-subtitle">🌡️ ${tempInfo}</p>` : ''}
+                            </div>
+                        </div>
+                        
+                        <div class="planet-image" style="${planetImageStyle}">
+                            ${planetImageContent}
+                        </div>
+                        
+                        <div class="planet-facts">
+                            ${facts}
+                        </div>
+                        
+                        ${highlights ? `<div class="planet-highlights">${highlights}</div>` : ''}
+                        
+                        <div class="planet-description">
+                            <strong>About ${planet.name}:</strong><br>
+                            ${planet.info}
+                        </div>
+                        
+                        ${planet.funFact ? `
+                            <div style="background: linear-gradient(135deg, rgba(255, 171, 64, 0.1), rgba(255, 171, 64, 0.05)); border: 1px solid rgba(255, 171, 64, 0.3); border-radius: 8px; padding: 10px; margin: 10px 0; font-size: 12px; color: #ffe0b2;">
+                                <strong>💡 Fun Fact:</strong><br>
+                                ${planet.funFact}
+                            </div>
+                        ` : ''}
+                        
+                        <button class="explore-button" onclick="explorePlanetFromGuide('${planetKey}')">
+                            🔍 Explore in 3D Simulator
+                        </button>
+                    </div>
+                `;
+            });
+            
+            return cardsHTML;
+        }
+        
+        function explorePlanetFromGuide(planetKey) {
+            // Close the guide
+            closePlanetGuide();
+            
+            // Focus on the planet in the 3D view
+            if (game) {
+                focusOnBody(planetKey);
+                
+                // Show planet info in the side panel
+                const planet = game.bodies[planetKey];
+                if (planet) {
+                    game.showBodyInfo(planet);
+                    game.currentDiscovery = planet;
+                    game.socialStats.discoveries++;
+                    game.saveSocialStats();
+                }
+            }
+        }
+
+        // Initialize game
+        window.addEventListener('load', () => {
+            game = new SolarSystemExplorer();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97385c6c8654daaf',t:'MTc1NTkyODUyNy4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
